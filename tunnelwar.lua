@@ -1,12 +1,2889 @@
+--!nocheck
 --[[
- .____                  ________ ___.    _____                           __                
- |    |    __ _______   \_____  \\_ |___/ ____\_ __  ______ ____ _____ _/  |_  ___________ 
- |    |   |  |  \__  \   /   |   \| __ \   __\  |  \/  ___// ___\\__  \\   __\/  _ \_  __ \
- |    |___|  |  // __ \_/    |    \ \_\ \  | |  |  /\___ \\  \___ / __ \|  | (  <_> )  | \/
- |_______ \____/(____  /\_______  /___  /__| |____//____  >\___  >____  /__|  \____/|__|   
-         \/          \/         \/    \/                \/     \/     \/                   
-          \_Welcome to LuaObfuscator.com   (Alpha 0.10.9) ~  Much Love, Ferib 
+	Tunnel War (keyless rebuild)
 
-]]--
+	Made for Wave. Paste this file into the executor and run it.
+	Right Shift opens the menu by default; you can change the key in Options.
+	Settings save in the executor workspace folder.
 
-local v0="https://raw.githubusercontent.com/haganahzion/tunnelwar/main/rayfield.lua";local v1="https://cdn.jsdelivr.net/gh/haganahzion/tunnelwar@main/rayfield.lua";local function v2(v179) local v180,v181=pcall(function() return game:HttpGet(v179);end);if (v180 and (type(v181)=="string") and ( #v181>0)) then return v181;end v180,v181=pcall(function() return game.HttpGet(game,v179);end);if (v180 and (type(v181)=="string") and ( #v181>0)) then return v181;end return nil;end local function v3() for v665,v666 in ipairs({v0,v1}) do local v667=v2(v666);if v667 then return v667;end end return nil;end local v4=game:GetService("Players");local v5=game:GetService("RunService");local v6=game:GetService("UserInputService");local v7=game:GetService("HttpService");local v8=game:GetService("Workspace");local v9=game:GetService("VirtualInputManager");local v10=game:GetService("TweenService");local v11=((typeof(getgenv)=="function") and getgenv()) or _G ;if (v11.TunnelWar and v11.TunnelWar.unload) then pcall(v11.TunnelWar.unload);end local v12=v4.LocalPlayer;local v13={};local function v14(v182) v13[ #v13 + 1 ]=v182;return v182;end local function v15() for v668,v669 in ipairs(v13) do pcall(function() v669:Disconnect();end);end table.clear(v13);end local v16="TunnelWar/settings.json";local v17={silentAim=false,silentPart="Random",silentFov=70,hitChance=100,wallCheck=true,skipShield=true,highlight=true,aimMode="Hold",aimbot=false,aimPart="Head",aimbotFov=80,aimbotWallCheck=true,smooth=0.35,triggerbot=false,triggerRadius=12,triggerUsesSilent=true,esp=false,espTeamCheck=true,espBox=true,espHealth=true,espName=true,espDistance=true,espTracer=true,espMaxDistance=500,noSpread=false,fullAuto=false,autoReload=false,cleanScope=false,scopeZoom=false,zoomFov=35,knifeReach=false,knifeAura=false,knifeAim=false,grenadeAim=false,autoDig=false,bore=false,boreDirection="Down"};local v18={aimKey=Enum.KeyCode.LeftAlt,bind=Enum.KeyCode.RightShift};local v19={};for v184,v185 in pairs(v17) do v19[v184]=v185;end for v187,v188 in pairs(v18) do v19[v187]=v188;end local v20={"Head","HumanoidRootPart","Torso","UpperTorso","LowerTorso","LeftArm","RightArm","LeftLeg","RightLeg","Random"};local v21={"Down","Forward","Up","Left","Right"};local v22={{name="Coral",color=Color3.fromHex("#FF6B57")},{name="Sky",color=Color3.fromHex("#3F8CFF")},{name="Mint",color=Color3.fromHex("#2F8F5B")},{name="Gold",color=Color3.fromHex("#F2B441")},{name="Ink",color=Color3.fromHex("#15213B")}};local v23=v22[1].color;local v24=v22[1].color;local v25=false;local function v26() if ((typeof(writefile)~="function") or v25) then return;end v25=true;task.delay(0.4,function() v25=false;local v670={};for v819,v820 in pairs(v19) do if (typeof(v820)=="EnumItem") then v670[v819]=v820.Name;elseif ((typeof(v820)=="boolean") or (typeof(v820)=="number") or (typeof(v820)=="string")) then v670[v819]=v820;end end pcall(function() if ((typeof(isfolder)=="function") and (typeof(makefolder)=="function") and  not isfolder("TunnelWar")) then makefolder("TunnelWar");end writefile(v16,v7:JSONEncode(v670));end);end);end local function v27() if ((typeof(isfile)~="function") or (typeof(readfile)~="function")) then return;end pcall(function() if  not isfile(v16) then return;end local v671=v7:JSONDecode(readfile(v16));if (typeof(v671)~="table") then return;end for v821,v822 in pairs(v671) do if ((v17[v821]~=nil) and (typeof(v822)==typeof(v17[v821]))) then v19[v821]=v822;elseif ((v18[v821]~=nil) and (typeof(v822)=="string")) then local v1069,v1070=pcall(function() return Enum.KeyCode[v822];end);if (v1069 and v1070) then v19[v821]=v1070;end end end end);end local function v28(v190,v191,v192) return math.max(v191,math.min(v192,v190));end local function v29() return os.clock();end local v30="TunnelWar/silent_debug.txt";local v31=200;local v32=0.25;local v33={lines={},history={},lastFlush=0,lastPickNote=0};local function v34(v193) if ( not v19.silentAim and  not v19.noSpread) then return;end if ( #v33.lines>=v31) then table.remove(v33.lines,1);end v33.lines[ #v33.lines + 1 ]=string.format("[%6.2f] %s",v29(),v193);end local function v35() if (( #v33.lines==0) or ((v29() -v33.lastFlush)<v32)) then return;end v33.lastFlush=v29();if (typeof(writefile)~="function") then v33.lines={};return;end for v672,v673 in ipairs(v33.lines) do v33.history[ #v33.history + 1 ]=v673;end while  #v33.history>v31  do table.remove(v33.history,1);end v33.lines={};local v197=table.concat(v33.history,"\n");pcall(writefile,v30,v197);end local function v36(v198,v199) if  not v198 then return nil;end if (v199=="Random") then local v824={"Head","UpperTorso","LowerTorso","HumanoidRootPart","LeftUpperArm","RightUpperArm","LeftLowerArm","RightLowerArm","LeftUpperLeg","RightUpperLeg","Torso","Left Arm","Right Arm","Left Leg","Right Leg"};local v825={};for v953,v954 in ipairs(v824) do local v955=v198:FindFirstChild(v954);if (v955 and v955:IsA("BasePart")) then v825[ #v825 + 1 ]=v955;end end if ( #v825>0) then return v825[math.random(1, #v825)];end return v198:FindFirstChild("HumanoidRootPart");end local v200={Head={"Head"},HumanoidRootPart={"HumanoidRootPart"},Torso={"UpperTorso","Torso"},UpperTorso={"UpperTorso","Torso"},LowerTorso={"LowerTorso","Torso"},LeftArm={"LeftUpperArm","Left Arm"},RightArm={"RightUpperArm","Right Arm"},LeftLeg={"LeftUpperLeg","Left Leg"},RightLeg={"RightUpperLeg","Right Leg"}};for v675,v676 in ipairs(v200[v199] or {v199} ) do local v677=v198:FindFirstChild(v676);if (v677 and v677:IsA("BasePart")) then return v677;end end return v198:FindFirstChild("HumanoidRootPart") or v198:FindFirstChildWhichIsA("BasePart") ;end local function v37(v201) if  not v201 then return "none";end local v202=string.lower(v201.Name);if (string.find(v202,"grenade") or string.find(v202,"frag") or string.find(v202,"bomb") or string.find(v202,"nade")) then return "grenade";end if (string.find(v202,"knife") or string.find(v202,"sword") or string.find(v202,"blade") or string.find(v202,"dagger") or string.find(v202,"melee")) then return "knife";end if (string.find(v202,"dig") or string.find(v202,"shovel") or string.find(v202,"pick") or string.find(v202,"drill") or string.find(v202,"bore")) then return "dig";end return "gun";end local function v38() local v203=v12.Character;if  not v203 then return nil;end return v203:FindFirstChildOfClass("Tool");end local function v39(v204,v205) if  not v19.skipShield then return false;end if v204:FindFirstChildOfClass("ForceField") then return true;end if ((v205:GetAttribute("SpawnShield")==true) or (v205:GetAttribute("Shield")==true) or (v205:GetAttribute("Invulnerable")==true)) then return true;end return false;end local v40={list={},nextScan=0};local function v41(v206) if ((typeof(v206)=="string") and (v206~="")) then return v206;end return nil;end local function v42(v207) local v208=v207;while v208 and (v208~=v8)  do local v678=v208.Parent;if (v678 and (v678.Name=="TeamCharacters") and (v208.Name~="Humans")) then local v956=v41(v208.Name);if v956 then return v956;end end v208=v678;end return nil;end local function v43(v209,v210) if  not v209 then return nil;end local v211=v210 or v4:GetPlayerFromCharacter(v209) ;if (v211 and v211.Team) then local v826=v41(v211.Team.Name);if v826 then return v826;end end local v212=v41(v209:GetAttribute("TestTeam"));if v212 then return v212;end v212=v42(v209);if v212 then return v212;end local v213=v209:FindFirstChildOfClass("Humanoid");if v213 then v212=v41(v213:GetAttribute("TestTeam")) or v41(v213:GetAttribute("Team")) ;if v212 then return v212;end end for v679,v680 in ipairs(v209:GetChildren()) do if v680:IsA("BasePart") then v212=v41(v680:GetAttribute("TestTeam")) or v41(v680:GetAttribute("Team")) ;if v212 then return v212;end end end return nil;end local function v44() local v214=v43(v12.Character,v12);if v214 then return v214;end if v12.Team then local v827=v41(v12.Team.Name);if v827 then return v827;end end return nil;end local function v45(v215) local v216=v44();if ((v216==nil) or (v215==nil)) then return true;end return string.lower(v216)~=string.lower(v215) ;end local function v46(v217) if ( not v217 or  not v217.Parent) then return nil;end local v218=v217:FindFirstChildOfClass("Humanoid");if ( not v218 or (v218.Health<=0)) then return nil;end local v219=v217:FindFirstChild("HumanoidRootPart") or v217:FindFirstChildWhichIsA("BasePart") ;if  not v219 then return nil;end local v220=v4:GetPlayerFromCharacter(v217);local v221=v43(v217,v220);return {character=v217,humanoid=v218,root=v219,owner=v220,name=(v220 and v220.Name) or v217.Name ,label=(v220 and v220.DisplayName) or v217.Name ,team=v221,enemy=v45(v221)};end local function v47() local v222={};local v223={};local v224=v12.Character;if v224 then v222[v224]=true;end for v681,v682 in ipairs(v4:GetPlayers()) do if ((v682~=v12) and v682.Character and  not v222[v682.Character]) then v222[v682.Character]=true;local v958=v46(v682.Character);if v958 then v958.isPlayer=true;v223[ #v223 + 1 ]=v958;end end end local function v225(v683) local v684=v683;while v684 and (v684~=v8)  do if (v684:IsA("Model") and  not v222[v684]) then v222[v684]=true;local v1013=v46(v684);if v1013 then v1013.isPlayer=false;v223[ #v223 + 1 ]=v1013;end return;end v684=v684.Parent;end end local function v226(v685,v686) for v830,v831 in ipairs(v685:GetChildren()) do if v831:IsA("Model") then v225(v831);elseif (v831:IsA("Folder") and (v686<4)) then v226(v831,v686 + 1 );end end end v226(v8,0);v40.list=v223;end local function v48(v228,v229,v230) local v231=RaycastParams.new();v231.FilterType=Enum.RaycastFilterType.Exclude;local v234={};if v12.Character then v234[ #v234 + 1 ]=v12.Character;end if v8.CurrentCamera then v234[ #v234 + 1 ]=v8.CurrentCamera;end for v687,v688 in ipairs(v40.list) do if ((v688.character~=v228.character) and (v688.enemy==false)) then v234[ #v234 + 1 ]=v688.character;end end v231.FilterDescendantsInstances=v234;pcall(function() v231.CollisionGroup="TunnelWeaponRay";end);local v236=v229.Position-v230 ;for v690=1,8 do local v691=v8:Raycast(v230,v236,v231);if  not v691 then return true;end if v691.Instance:IsDescendantOf(v228.character) then return true;end if ((v691.Instance.Transparency>=0.9) or  not v691.Instance.CanCollide) then v234[ #v234 + 1 ]=v691.Instance;v231.FilterDescendantsInstances=v234;else return false;end end return true;end local v49={target=nil,part=nil,screen=nil,held=false,latched=false,nextPick=0};local function v50() local v237=v8.CurrentCamera;return v237.ViewportSize;end local function v51(v238) local v239=v8.CurrentCamera;local v240=v239.ViewportSize;local v241=v240.Y * 0.5 ;local v242=math.rad(v28(v239.FieldOfView,1,179));local v243=math.rad(v28(v238,1,179));return (v241 * math.tan(v243 * 0.5 ))/math.tan(v242 * 0.5 ) ;end local function v52(v244) local v245=v8.CurrentCamera;local v246,v247=v245:WorldToViewportPoint(v244);if ((v246.Z<=0) or  not v247) then return nil,v246;end return v246,v246;end local function v53(v248) local v249=v8.CurrentCamera;local v250=v249.CFrame.Position;local v251=v249.ViewportSize * 0.5 ;local v252;if (v248=="silent") then v252=v19.silentFov;else v252=v19.aimbotFov;end local v253=v51(v252);local v254=((v248=="silent") and v19.silentPart) or v19.aimPart ;local v255=((v248=="silent") and v19.wallCheck) or v19.aimbotWallCheck ;local v256={};local v257,v258,v259=0,0,0;for v692,v693 in ipairs(v40.list) do if  not v693.enemy then continue;end v257=v257 + 1 ;if ( not v693.character.Parent or  not v693.humanoid.Parent or (v693.humanoid.Health<=0)) then continue;end if  not v39(v693.character,v693.humanoid) then local v964=v36(v693.character,v254);if v964 then local v1052=v52(v964.Position);if v1052 then local v1101=(Vector2.new(v1052.X,v1052.Y) -v251).Magnitude;if (v1101<=v253) then v258=v258 + 1 ;local v1111,v1112=true,true;if v255 then v1111,v1112=pcall(v48,v693,v964,v250);end if (v1111 and v1112) then v256[ #v256 + 1 ]={info=v693,part=v964,screen=v1052,offset=v1101,distance=(v250-v964.Position).Magnitude};else v259=v259 + 1 ;end end end end end end if ((v248=="silent") and ( #v256==0) and ((v29() -v33.lastPickNote)>=0.5)) then v33.lastPickNote=v29();local v839={};for v965=1,math.min( #v40.list,4) do local v966=v40.list[v965];v839[ #v839 + 1 ]=string.format("%s:%s",tostring(v966.team),tostring(v966.enemy));end v34(string.format("pick none: list=%d enemies=%d inRange=%d blocked=%d fov=%.0f wall=%s mine=%s teams=%s", #v40.list,v257,v258,v259,v252,tostring(v255),tostring(v44()),table.concat(v839,",")));end table.sort(v256,function(v694,v695) if (math.abs(v694.offset-v695.offset )>0.001) then return v694.offset<v695.offset ;end return v694.distance<v695.distance ;end);return v256;end local function v54(v260,v261) local v262=v53(v260)[1];if v262 then return v262.info,v262.part,v262.screen;end return nil;end local v55=0;local v56=setmetatable({},{__mode="k"});local function v57(v263) local v264,v265,v266,v267;for v696,v697 in ipairs(v263) do local v698=v56[v697.info.character] or 0 ;if ( not v264 or (v698<v265) or ((v698==v265) and ((v697.offset<v266) or ((v697.offset==v266) and (v697.distance<v267))))) then v264=v697;v265=v698;v266=v697.offset;v267=v697.distance;end end return v264;end local function v58(v268) v55+=1 v56[v268.info.character]=v55;end local v59=10;local v60=10;local function v61() local v270=v12.Character;return v270 and v270:FindFirstChild("HumanoidRootPart") ;end local function v62(v271) if ( not v271 or  not v271.character or  not v271.character.Parent or  not v271.root) then return false;end local v272=v61();if  not v272 then return false;end return (v272.Position-v271.root.Position).Magnitude<=v60 ;end local function v63(v273,v274) local v275=v61();if  not v275 then return nil,nil,nil;end local v276,v277,v278,v279;for v699,v700 in ipairs(v40.list) do if (v700.enemy and  not v39(v700.character,v700.humanoid)) then local v970=v700.root;if v970 then local v1053=(v970.Position-v275.Position).Magnitude;if ((v1053<=v273) and ( not v277 or (v1053<v277))) then local v1102=v36(v700.character,v274) or v970 ;local v1103=v52(v1102.Position);if v1103 then v276,v277,v278,v279=v700,v1053,v1102,v1103;end end end end end return v276,v278,v279;end local function v64(v280,v281) if ( not v280 or  not v280.character or  not v280.character.Parent) then return false;end if (v280.enemy==false) then return false;end if ( not v280.humanoid.Parent or (v280.humanoid.Health<=0)) then return false;end if v39(v280.character,v280.humanoid) then return false;end if ( not v281 or  not v281.Parent) then return false;end return true;end local function v65(v282) if v49.highlight then pcall(function() v49.highlight:Destroy();end);v49.highlight=nil;end if (v282 and v19.highlight) then local v841=Instance.new("Highlight");v841.Name="TWLock";v841.FillColor=v23;v841.FillTransparency=0.55;v841.OutlineColor=v23;v841.OutlineSize=2;v841.Adornee=v282.character;v841.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop;v841.Parent=v282.character;v49.highlight=v841;end end local function v66(v283,v284,v285) if ((v49.target~=v283) or (v49.part~=v284)) then v49.target=v283;v49.part=v284;v65(v283);end v49.screen=v285;end v49.clear=function() v49.target=nil;v49.part=nil;v49.screen=nil;v65(nil);end;v49.active=function() if (v19.aimMode=="Toggle") then return v49.latched or v49.held ;end return v49.held;end;v49.update=function() if (v29()>=v40.nextScan) then v40.nextScan=v29() + 0.25 ;v47();end local v290=v49.active();local v291=v19.silentAim;local v292=v19.aimbot and v290 ;local v293=v19.triggerbot;local v294=v290 and (v19.knifeAim or v19.knifeReach or v19.grenadeAim) ;local v295=v19.knifeAura;if  not (v291 or v292 or v293 or v294 or v295) then if v49.target then v49.clear();end return;end if (v29()<v49.nextPick) then return;end v49.nextPick=v29() + 0.06 ;local v297=v295 and  not (v291 or v292 or v293 or v294) ;if (v49.target and  not v291) then local v856=nil;if v64(v49.target,v49.part) then v856=v52(v49.part.Position);end if (v856 and ( not v297 or v62(v49.target))) then v66(v49.target,v49.part,v856);return;end end local v298,v299,v300;if (v291 or v294) then v298,v299,v300=v54("silent",v19.silentAim);elseif (v292 or v293) then v298,v299,v300=v54("aimbot",false);elseif v295 then v298,v299,v300=v63(v60,"HumanoidRootPart");end if v298 then v66(v298,v299,v300);else v49.clear();end end;local v70=setmetatable({},{__mode="k"});local v71=setmetatable({},{__mode="k"});local v72=setmetatable({},{__mode="k"});local v73=setmetatable({},{__mode="k"});local v74=nil;local v75=83;local v76=28;local v77=0.5;local v78=0.15;local v79=0.62;local v80=0.04;local v81=0.03;local v82=0.05;local v83=0.4;local v84=2;local function v85(v301) local v302=v70[v301];if (v302~=nil) then return v302;end local v303,v304=pcall(function() return v301.ClassName;end);local v305=v303 and ((v304=="RemoteEvent") or (v304=="UnreliableRemoteEvent") or (v304=="RemoteFunction")) ;v70[v301]=v305 or false ;return v305 or false ;end local function v86(v307) local v308=v71[v307];if (v308~=nil) then return v308;end local v309,v310=pcall(function() return v307.Name;end);local v311=(v309 and (typeof(v310)=="string") and v310) or "" ;v71[v307]=v311;return v311;end local function v87(v313) local v314,v315=pcall(function() return CFrame.lookAlong(Vector3.new(0,0,0),v313);end);if (v314 and v315) then return v315;end return CFrame.lookAt(Vector3.new(0,0,0),v313);end local function v88(v316,v317,v318,v319) local v320=Random.new(v316 + v317 );local v321=v320:NextNumber(0,math.pi * 2 );local v322=math.sqrt(v320:NextNumber()) * math.tan(math.rad(v318)) ;local v323=v87(v319);local v324=(v323.RightVector * math.cos(v321)) + (v323.UpVector * math.sin(v321)) ;return (v319 + (v324 * v322)).Unit;end local function v89(v325,v326,v327,v328) local v329=v328;for v701=1,5 do local v702=v88(v325,v326,v327,v329);v329=(v329 + (v328-v702)).Unit;end return v329;end local function v90(v330) local v331=tonumber(v330:GetAttribute("SpreadShotIndex")) or 0 ;local v332=v72[v330];if  not v332 then v72[v330]={next=v331 + 1 ,lastSeen=v331};return v331,v331;end local v333=math.max(v331,v332.next);if (v331<v332.lastSeen) then v333=v331;end v332.lastSeen=v331;v332.next=v333 + 1 ;return v333,v331;end local function v91(v336,v337) local v338=v337[3];local v339=v337[4];local v340=v338;local v341=false;local v342=v49.active();local v343=v19.silentAim;local v344=v19.aimbot and v342 ;local v345=0;if v343 then local v858=v53("silent");v345= #v858;local v859=v57(v858);if ( not v859 and v49.target and v49.part and v64(v49.target,v49.part)) then v859={info=v49.target,part=v49.part,screen=v49.screen,offset=0,distance=0};end if v859 then v58(v859);v66(v859.info,v859.part,v859.screen);end end if ((v343 or v344) and v49.target and v49.part and v64(v49.target,v49.part)) then local v860=true;if v343 then v860=math.random(1,100)<=v19.hitChance ;end if v860 then v340=v49.part.Position;v341=true;end end if v19.silentAim then local v861=v49.target;v34(string.format("fire silent=%s keyed=%s latched=%s held=%s target=%s team=%s part=%s candidates=%d seq=%d override=%s dist=%.1f hitChance=%s noSpread=%s fullAuto=%s",tostring(v343),tostring(v342),tostring(v49.latched),tostring(v49.held),(v861 and v861.name) or "nil" ,(v861 and tostring(v861.team)) or "nil" ,(v49.part and v49.part.Name) or "nil" ,v345,v55,tostring(v341),(v861 and v49.part and (v49.part.Position-v339).Magnitude) or 0 ,tostring(v19.hitChance),tostring(v19.noSpread),tostring(v19.fullAuto)));end local v346=v340-v339 ;if ( not v341 and (v346.Magnitude>0.01) and v19.noSpread) then local v862=v346.Unit;local v863=v336:GetAttribute("PelletCount");local v864=tonumber(v336:GetAttribute("SpreadAngle")) or 0 ;if ((v864>0) and  not v863) then local v1015=tonumber(v336:GetAttribute("SpreadSeed")) or 0 ;local v1016,v1017=v90(v336);local v1018=v89(v1015,v1016,v864,v862);if ((v1018-v862).Magnitude>0.0001) then v340=v339 + (v1018 * v346.Magnitude) ;end v34(string.format("spread tool=%s attr=%s index=%s seed=%s angle=%s moved=%s",tostring(v336.Name),tostring(v1017),tostring(v1016),tostring(v1015),tostring(v864),tostring((v1018-v862).Magnitude>0.0001 )));end end if (v341 or ((v340-v338).Magnitude>0.001)) then v337[3]=v340;return true;end return false;end local function v92(v347,v348) local v349=Vector3.new(v347.X-v348.X ,0,v347.Z-v348.Z );local v350=v349.Magnitude;if (v350<0.5) then local v866=v8.CurrentCamera.CFrame.LookVector;return Vector3.new(v866.X,v866.Y,v866.Z);end local v351=(tonumber(v8.Gravity) or 196.2) * v77 ;local v352=v347.Y-v348.Y ;local function v353(v704) local v705=v75 * math.sqrt(math.max(0,1 -(v704 * v704) )) ;if (v705<=0.01) then return nil;end local v706=v350/v705 ;local v707=(v75 * v704) + v76 ;return ((v707 * v706) -(0.5 * v351 * v706 * v706)) -v352 ;end local v354=nil;local v355,v356=nil,nil;for v708=0,90 do local v709= -0.9 + ((1.8 * v708)/90) ;local v710=v353(v709);if v710 then if (v356 and ((v356 * v710)<=0)) then local v1054,v1055,v1056=v355,v709,v356;for v1073=1,30 do local v1074=(v1054 + v1055) * 0.5 ;local v1075=v353(v1074) or 0 ;if ((v1056 * v1075)<=0) then v1055=v1074;else v1054=v1074;v1056=v1075;end end v354=(v1054 + v1055) * 0.5 ;break;end v355,v356=v709,v710;end end if  not v354 then local v867=math.min(v350 * 0.22 ,26);local v868=(v347 + Vector3.new(0,v867,0)) -v348 ;if (v868.Magnitude>0.01) then return v868.Unit;end return nil;end local v357=v349.Unit * math.sqrt(math.max(0,1 -(v354 * v354) )) ;return (v357 + Vector3.new(0,v354,0)).Unit;end local function v93(v358,v359,v360,v361) local v362=v359[1];local v363=v359[2];if ((typeof(v362)~="Instance") or  not v362:IsA("Tool") or (typeof(v363)~="number")) then return;end if (v360<=2) then local v869={id=v363,stamp=v361,claimed=false};v73[v362]=v869;local v871=v19.knifeReach and v49.active() ;local v872=v19.knifeAura;if ((v871 or v872) and v49.target and v49.part and v64(v49.target,v49.part)) then local v1019=v49.target;task.delay(v78,function() if ((v73[v362]~=v869) or v869.claimed) then return;end if ( not v1019.root or  not v1019.character or  not v1019.humanoid) then return;end if ( not v1019.character.Parent or  not v1019.humanoid.Parent or (v1019.humanoid.Health<=0)) then return;end local v1057=v61();if  not v1057 then return;end if ((v1057.Position-v1019.root.Position).Magnitude>v59) then return;end v869.claimed=true;pcall(function() v358:FireServer(v362,v363,v1019.character,false);end);end);end else local v873=v73[v362];if (v873 and (v873.id==v363)) then v873.claimed=true;end end end local function v94(v364,v365,...) local v366=select("#",...);if ((v366==0) or  not v85(v364)) then return nil,false;end local v367=table.pack(...);local v368=v86(v364);if (v368=="WeaponAction") then v74=v364;if (v367[2]=="Fire") then local v1021=v367[1];if ((typeof(v1021)=="Instance") and v1021:IsA("Tool") and (typeof(v367[3])=="Vector3") and (typeof(v367[4])=="Vector3")) then if v91(v1021,v367) then return v367,true;end end end return nil,false;end if (v368=="ThrowGrenade") then local v874=v367[1];if ((typeof(v874)=="Instance") and v874:IsA("Tool") and (typeof(v367[2])=="Vector3")) then if (v19.grenadeAim and v49.active() and v49.target and v49.part and v64(v49.target,v49.part)) then local v1076=v12.Character;local v1077=v1076 and v1076:FindFirstChild("Head") ;local v1078=v874:FindFirstChild("Handle");local v1079=(v1078 and v1078.Position) or (v1077 and v1077.Position) or v8.CurrentCamera.CFrame.Position ;local v1080=v92(v49.part.Position,v1079);if v1080 then v367[2]=v1080;return v367,true;end end end return nil,false;end if (v368=="KnifeThrow") then if ((v367[2]=="release") and (v366>=4) and (typeof(v367[4])=="Vector3") and (typeof(v367[1])=="Instance")) then if (v19.knifeAim and v49.active() and v49.target and v49.part and v64(v49.target,v49.part)) then v367[4]=v49.part.Position;return v367,true;end end return nil,false;end if (v368=="KnifeSlash") then v93(v364,v367,v366,v29());return nil,false;end return nil,false;end local v95=nil;local v96=false;local v97=nil;local v98=nil;local function v99() if v97 then return;end local v369,v370=pcall(function() local v711=game:GetService("ReplicatedStorage");local v712=v711:WaitForChild("ShotPattern",5);if  not v712 then error("ShotPattern module not found");end return require(v712);end);if (v369 and v370 and (type(v370)=="table") and (typeof(v370.getDirections)=="function")) then v97=v370;v98=v370.getDirections;v370.getDirections=function(v971,v972) if v19.noSpread then return {v972};end return v98(v971,v972);end;end end local function v100() if (v97 and v98) then pcall(function() v97.getDirections=v98;end);end v97=nil;v98=nil;end local v101=false;local function v102() if (v96 or (typeof(hookmetamethod)~="function")) then return false;end v95=hookmetamethod(game,"__namecall",function(v713,...) local v714=getnamecallmethod();if v101 then return v95(v713,...);end if ((v714=="FireServer") or (v714=="InvokeServer")) then local v974,v975,v976=pcall(v94,v713,v714,...);local v977=v975;if  not (v974 and v976 and v975) then v977=table.pack(...);end v101=true;local v978,v979=pcall(function() if (v714=="FireServer") then return table.pack(v713:FireServer(table.unpack(v977,1,v977.n)));end return table.pack(v713:InvokeServer(table.unpack(v977,1,v977.n)));end);v101=false;if v978 then return table.unpack(v979,1,v979.n);end if v19.silentAim then v34("dispatch error: "   .. tostring(v979) );end return nil;end return v95(v713,...);end);v96=true;return true;end local function v103() if ( not v96 or  not v95) then return;end v96=false;pcall(function() hookmetamethod(game,"__namecall",function(v876,...) return v95(v876,...);end);end);end local v104={tick=0,trigger=0,auto=0,reload=0,aura=0,dig=0};local v105={tool=nil};local v106={tool=nil};local function v107(v371) for v715,v716 in ipairs(v371:GetDescendants()) do if (v716:IsA("IntValue") or v716:IsA("NumberValue")) then local v980=string.lower(v716.Name);if (string.find(v980,"ammo") or string.find(v980,"mag") or string.find(v980,"clip")) then return v716.Value;end end end for v717,v718 in ipairs({"Ammo","CurrentAmmo","Clip","Magazine","Mag"}) do local v719=v371:GetAttribute(v718);if (typeof(v719)=="number") then return v719;end end return nil;end local function v108() if (typeof(mouse1click)=="function") then pcall(mouse1click);return;end local v372=v50();local v373=math.floor(v372.X * 0.5 );local v374=math.floor(v372.Y * 0.5 );pcall(function() v9:SendMouseButtonEvent(v373,v374,0,true,game,0);v9:SendMouseButtonEvent(v373,v374,0,false,game,0);end);end local function v109() if (typeof(keypress)=="function") then pcall(keypress,82);return;end pcall(function() v9:SendKeyEvent(true,Enum.KeyCode.R,false,game);task.delay(0.06,function() v9:SendKeyEvent(false,Enum.KeyCode.R,false,game);end);end);end local function v110(v375) local v376,v377=pcall(function() return game:GetService("ReplicatedStorage");end);if ( not v376 or  not v377) then return nil;end local v378,v379=pcall(function() return v377:FindFirstChild(v375);end);return (v378 and v379) or nil ;end local function v111(v380) local v381=v105.tool;v105.tool=nil;local v383=v381 or (v380 and v38()) or nil ;if v383 then pcall(function() v383:Deactivate();end);end end local function v112() local v384=v106.tool;if v384 then v106.tool=nil;pcall(function() v384:Deactivate();end);end end local function v113(v385) local v386=v29();if (typeof(v6.IsKeyDown)=="function") then if v6:GetFocusedTextBox() then v49.held=false;else v49.held=v6:IsKeyDown(v19.aimKey)==true ;end end v49.update();v35();if (v19.triggerbot and v49.target and v49.screen and (v386>=v104.trigger)) then local v878=v50() * 0.5 ;local v879=(Vector2.new(v49.screen.X,v49.screen.Y) -v878).Magnitude;local v880=v19.triggerUsesSilent or (v879<=v19.triggerRadius) ;if (v880 and  not v6:GetFocusedTextBox()) then v104.trigger=v386 + 0.07 ;v108();end end local v387=v38();local v388=v37(v387);if (v19.fullAuto and v387 and (v388=="gun")) then local v881=false;if (typeof(v6.IsMouseButtonPressed)=="function") then local v1025,v1026=pcall(function() return v6:IsMouseButtonPressed(Enum.UserInputType.MouseButton1);end);v881=v1025 and (v1026==true) ;end local v882=v881;local v883=v387:GetAttribute("Reloading")==true ;local v884=tonumber(v107(v387));local v885= not v883 and ((v884==nil) or (v884>0)) ;if (v882 and v885) then if (v105.tool and (v105.tool~=v387)) then v111();end v105.tool=v387;local v1028=(tonumber(v387:GetAttribute("ShotInterval")) or 0.2) + v81 ;v1028=math.max(v1028,v82);if (v386>=v104.auto) then v104.auto=v386 + v1028 ;pcall(function() v387:Activate();end);end else v111();end else v111();end if (v19.autoReload and v387 and (v388=="gun") and (v386>=v104.reload)) then v104.reload=v386 + v83 ;local v887=tonumber(v107(v387));local v888=v387:GetAttribute("Reloading")==true ;if (v887 and (v887<=0) and  not v888) then local v1029=v74 or v110("WeaponAction") ;if v1029 then pcall(function() v1029:FireServer(v387,"Reload");end);else v109();end end end if (v19.knifeAura and v387 and (v388=="knife") and v49.target and v49.part and v62(v49.target) and (v386>=v104.aura)) then v104.aura=v386 + v79 ;pcall(function() v387:Activate();end);task.delay(v80,function() pcall(function() v387:Deactivate();end);end);end if (v19.autoDig and v387 and (v388=="dig")) then if (v106.tool and (v106.tool~=v387)) then v112();end v106.tool=v387;if (v386>=v104.dig) then v104.dig=v386 + v84 ;pcall(function() v387:Activate();end);end else v112();end end local v114="ViewModelTorso";local v115="ViewModelOffset";local v116= -0.5;local v117=1;local v118="TunnelWarViewModelFix";local v119=3001;local v120={"LeftUpperArm","LeftLowerArm","LeftHand","RightUpperArm","RightLowerArm","RightHand"};local v121={baseFov=nil,scoped=false,boreVelocity=nil,boreActive=false,boreFlat=nil,autoRotate=nil,nextScopeScan=0,scopeHidden={},viewModelTarget=nil,viewModelModel=nil,viewModelCharacter=nil};local function v122(v389) local v390=Vector3.new(v389.X,0,v389.Z);if (v390.Magnitude<0.01) then return nil;end return v390.Unit;end local function v123(v391,v392) if ( not v391 or  not v392) then return;end local v393=v122(v391.CFrame.LookVector);if  not v393 then return;end v392.CFrame=CFrame.lookAlong(v392.Position,v393);end local function v124(v395) for v720,v721 in ipairs(v395:GetChildren()) do if v721:FindFirstChild(v114) then return v721;end end return nil;end local function v125(v396,v397) local v398=Vector3.new(0,0,0);if v397 then local v891=v397:GetAttribute(v115);if (typeof(v891)=="Vector3") then v398=v891;end end return v396.CFrame * CFrame.new(v398.X,v398.Y + v116 ,v398.Z) ;end local function v126() v121.viewModelTarget=nil;v121.viewModelModel=nil;v121.viewModelCharacter=nil;end local function v127(v402,v403,v404) if  not v402 then return;end local v405={};for v722,v723 in ipairs(v120) do local v724=v402:FindFirstChild(v723,true);if (v724 and v724:IsA("BasePart") and  not v405[v724]) then v405[v724]=true;v724.CFrame=v404 * v724.CFrame ;end end if v403 then for v983,v984 in ipairs(v403:GetDescendants()) do if (v984:IsA("BasePart") and  not v405[v984]) then v405[v984]=true;v984.CFrame=v404 * v984.CFrame ;end end end end local function v128(v406) if  not v406 then return;end local v407=v406.Focus;if  not v407 then return;end local v408=v406.CFrame.Position;local v409=v407.Position;local v410=v408.X-v409.X ;local v411=v408.Y-v409.Y ;local v412=v408.Z-v409.Z ;if (((v410 * v410) + (v411 * v411) + (v412 * v412))>=(v117 * v117)) then v126();return;end local v413=v124(v406);if  not v413 then v126();return;end local v414=v12.Character;local v415=v38();local v416=v125(v406,v415);pcall(function() v413:PivotTo(v416);end);if (v121.viewModelTarget and (v121.viewModelModel==v413) and (v121.viewModelCharacter==v414)) then local v892,v893=pcall(function() return v416 * v121.viewModelTarget:Inverse() ;end);if (v892 and v893) then pcall(v127,v414,v415,v893);end end v121.viewModelTarget=v416;v121.viewModelModel=v413;v121.viewModelCharacter=v414;end local function v129(v420) local v421=v121.boreFlat or v420.CFrame.LookVector ;local v422=v122(v421) or Vector3.new(0,0, -1) ;local v423=Vector3.new( -v422.Z,0,v422.X);local v424=v19.boreDirection;if (v424=="Down") then return Vector3.new(0, -1,0);elseif (v424=="Up") then return Vector3.new(0,1,0);elseif (v424=="Forward") then return v422;elseif (v424=="Left") then return  -v423;elseif (v424=="Right") then return v423;end return Vector3.new(0, -1,0);end local function v130() for v725,v726 in ipairs(v121.scopeHidden) do pcall(function() v726.object.Visible=v726.visible;end);end table.clear(v121.scopeHidden);end local function v131() if  not v49.active() then return false;end local v425=v38();return (v425~=nil) and (v37(v425)=="gun") ;end local function v132() local v426=v19.cleanScope and v131() ;if v426 then if (v29()>=v121.nextScopeScan) then v121.nextScopeScan=v29() + 2 ;local v1032=v12:FindFirstChildOfClass("PlayerGui");if v1032 then for v1104,v1105 in ipairs(v1032:GetDescendants()) do if ( not v121.ownGui or  not v1105:IsDescendantOf(v121.ownGui)) then if (v1105:IsA("GuiObject") and v1105.Visible) then local v1116=string.lower(v1105.Name);if (string.find(v1116,"scope") or string.find(v1116,"sniper") or string.find(v1116,"crosshair") or string.find(v1116,"reticle")) then v121.scopeHidden[ #v121.scopeHidden + 1 ]={object=v1105,visible=true};v1105.Visible=false;end end end end end end elseif ( #v121.scopeHidden>0) then v130();end end v121.step=function(v427) local v428=v8.CurrentCamera;if  not v428 then return;end local v429=v12.Character;local v430=v429 and v429:FindFirstChildOfClass("Humanoid") ;local v431=v429 and v429:FindFirstChild("HumanoidRootPart") ;if (v19.bore and v430 and v431) then if  not v121.boreActive then v121.boreActive=true;v121.boreFlat=v122(v428.CFrame.LookVector);end local v896=v129(v428);local v897=((math.abs(v896.Y)>0.99) and Vector3.new(0,0, -1)) or Vector3.new(0,1,0) ;v428.CFrame=CFrame.lookAt(v428.CFrame.Position,v428.CFrame.Position + v896 ,v897);v123(v428,v431);if (v896.Y~=0) then if ( not v121.boreVelocity or (v121.boreVelocity.Parent~=v431)) then local v1084=Instance.new("BodyVelocity");v1084.Name="TWBore";v1084.MaxForce=Vector3.new(100000,100000,100000);v1084.Velocity=Vector3.zero;v1084.Parent=v431;v121.boreVelocity=v1084;end v121.boreVelocity.Velocity=v896 * 26 ;else if v121.boreVelocity then v121.boreVelocity:Destroy();v121.boreVelocity=nil;end v430:Move(v896,false);end else v121.boreActive=false;v121.boreFlat=nil;if v121.boreVelocity then v121.boreVelocity:Destroy();v121.boreVelocity=nil;end end local v432=v19.aimbot and v49.active() and (v49.target~=nil) and (v49.part~=nil) ;if v432 then local v901=CFrame.lookAt(v428.CFrame.Position,v49.part.Position);local v902=v28(v427 * (2 + ((1 -v19.smooth) * 28)) ,0,1);v428.CFrame=v428.CFrame:Lerp(v901,v902);v123(v428,v431);if v430 then if (v121.autoRotate==nil) then v121.autoRotate=v430.AutoRotate;end if v430.AutoRotate then v430.AutoRotate=false;end end elseif (v121.autoRotate~=nil) then if v430 then v430.AutoRotate=v121.autoRotate;end v121.autoRotate=nil;end local v433=v19.scopeZoom and v131() ;if v433 then if  not v121.baseFov then v121.baseFov=v428.FieldOfView;end v428.FieldOfView=v428.FieldOfView + ((v19.zoomFov-v428.FieldOfView) * v28(v427 * 14 ,0,1)) ;v121.scoped=true;elseif v121.scoped then if v121.baseFov then v428.FieldOfView=v121.baseFov;end v121.scoped=false;v121.baseFov=nil;end v132();end;v121.reset=function() if (v121.autoRotate~=nil) then local v906=v12.Character;local v907=v906 and v906:FindFirstChildOfClass("Humanoid") ;if v907 then pcall(function() v907.AutoRotate=v121.autoRotate;end);end v121.autoRotate=nil;end v121.boreActive=false;v121.boreFlat=nil;if v121.boreVelocity then pcall(function() v121.boreVelocity:Destroy();end);v121.boreVelocity=nil;end v130();local v436=v8.CurrentCamera;if (v436 and v121.baseFov) then v436.FieldOfView=v121.baseFov;end v121.scoped=false;v121.baseFov=nil;v126();end;local v135={circle=nil,dot=nil,ok=false};pcall(function() if (Drawing and Drawing.new) then v135.circle=Drawing.new("Circle");v135.dot=Drawing.new("Circle");for v985,v986 in ipairs({v135.circle,v135.dot}) do v986.Visible=false;v986.Filled=false;v986.Thickness=2;v986.Transparency=1;pcall(function() v986.ZIndex=5;end);end v135.dot.Filled=true;v135.dot.Radius=2.5;v135.ok=true;end end);local v136={slots={},ok=(Drawing~=nil) and (Drawing.new~=nil) };local v137=v22[3].color;local v138=v22[1].color;local v139=v22[5].color;local v140=v22[5].color;local v141=3;local v142=4;local v143=2.5;local v144=1;local v145=0.55;local v146=200;local v147=16;local function v148(v439) if  not (Drawing and Drawing.new) then return nil;end for v727,v728 in ipairs(v439) do local v729,v730=pcall(Drawing.new,v728);if (v729 and v730) then return v730;end end return nil;end local function v149(v440,v441,v442) pcall(function() v440[v441]=v442;end);end local function v150() local v443=v148({"Square","Rectangle"});local v444=v148({"Square","Rectangle"});local v445=v148({"Square","Rectangle"});local v446=v148({"Text"});local v447=v148({"Text"});local v448=v148({"Line"});if  not (v443 and v444 and v445 and v446 and v447 and v448) then for v991,v992 in ipairs({v443,v444,v445,v446,v447,v448}) do if v992 then pcall(function() v992:Remove();end);end end return nil;end local v449={box=v443,healthBack=v444,healthFill=v445,name=v446,distance=v447,tracer=v448};for v732,v733 in pairs(v449) do v149(v733,"Visible",false);end v136.ok=true;return v449;end local function v151(v451) local v452=v136.slots[v451];if (v452==nil) then v452=v150() or false ;v136.slots[v451]=v452;end return v452 or nil ;end local function v152(v453) if  not v453 then return;end for v734,v735 in pairs(v453) do v149(v735,"Visible",false);end end local function v153(v454,v455) local v456,v457,v458=pcall(function() return v454:GetBoundingBox();end);if ( not v456 or (typeof(v457)~="CFrame") or (typeof(v458)~="Vector3")) then return nil;end local v459=v458 * 0.5 ;local v460,v461,v462,v463=math.huge,math.huge, -math.huge, -math.huge;for v736,v737 in ipairs({ -1,1}) do for v918,v919 in ipairs({ -1,1}) do for v993,v994 in ipairs({ -1,1}) do local v995=v457 * Vector3.new(v459.X * v737 ,v459.Y * v919 ,v459.Z * v994 ) ;local v996=v455:WorldToViewportPoint(v995);if (v996.Z<=0) then return nil;end v460=math.min(v460,v996.X);v461=math.min(v461,v996.Y);v462=math.max(v462,v996.X);v463=math.max(v463,v996.Y);end end end return v460,v461,v462,v463;end local function v154(v464,v465) local v466=v464:FindFirstChild("HumanoidRootPart") or v464:FindFirstChildWhichIsA("BasePart") ;if  not v466 then return nil;end local v467=v464:FindFirstChild("Head");local v468;if (v467 and v467:IsA("BasePart")) then v468=v467.Position + Vector3.new(0,v144,0) ;else v468=v466.Position + Vector3.new(0,v143,0) ;end local v469=v466.Position-Vector3.new(0,v143,0) ;local v470=v465:WorldToViewportPoint(v468);local v471=v465:WorldToViewportPoint(v469);if ((v470.Z<=0) or (v471.Z<=0)) then return nil;end local v472=math.abs(v471.Y-v470.Y );if (v472<1) then return nil;end local v473=v472 * v145 ;local v474=(v470.X + v471.X) * 0.5 ;local v475=math.min(v470.Y,v471.Y);return v474-(v473 * 0.5) ,v475,v474 + (v473 * 0.5) ,v475 + v472 ;end local function v155(v476,v477) local v478,v479,v480,v481=v153(v476,v477);if v478 then return v478,v479,v480,v481;end return v154(v476,v477);end local function v156(v482,v483,v484,v485,v486,v487,v488,v489,v490) local v491=v485.ViewportSize;local v492=math.max(v489-v487 ,1);local v493=math.max(v490-v488 ,1);local v494=(v487 + v489) * 0.5 ;local v495=math.max(tonumber(v484.MaxHealth) or 100 ,1);local v496=v28((tonumber(v484.Health) or 0)/v495 ,0,1);local v497=((v496>0.5) and v137) or v138 ;local v498=(v487-v142) -v141 ;local v499=v493 * v496 ;v149(v482.box,"Visible",v19.espBox);v149(v482.box,"Position",Vector2.new(v487,v488));v149(v482.box,"Size",Vector2.new(v492,v493));v149(v482.box,"Color",v24);v149(v482.box,"Thickness",1);v149(v482.box,"Transparency",1);v149(v482.box,"Filled",false);v149(v482.tracer,"Visible",v19.espTracer);v149(v482.tracer,"From",Vector2.new(v491.X * 0.5 ,v491.Y));v149(v482.tracer,"To",Vector2.new(v494,v490));v149(v482.tracer,"Color",v24);v149(v482.tracer,"Thickness",1);v149(v482.tracer,"Transparency",1);v149(v482.healthBack,"Visible",v19.espHealth);v149(v482.healthBack,"Position",Vector2.new(v498,v488));v149(v482.healthBack,"Size",Vector2.new(v141,v493));v149(v482.healthBack,"Color",v140);v149(v482.healthBack,"Filled",true);v149(v482.healthBack,"Transparency",0.35);v149(v482.healthFill,"Visible",v19.espHealth);v149(v482.healthFill,"Position",Vector2.new(v498,v490-v499 ));v149(v482.healthFill,"Size",Vector2.new(v141,v499));v149(v482.healthFill,"Color",v497);v149(v482.healthFill,"Filled",true);v149(v482.healthFill,"Transparency",1);v149(v482.name,"Visible",v19.espName);v149(v482.name,"Text",v483);v149(v482.name,"Size",Vector2.new(v146,v147));v149(v482.name,"Center",true);v149(v482.name,"Position",Vector2.new(v494,v488-v147 ));v149(v482.name,"Color",v24);v149(v482.name,"Outline",true);v149(v482.name,"OutlineColor",v139);v149(v482.name,"Transparency",1);v149(v482.distance,"Visible",v19.espDistance);v149(v482.distance,"Text",string.format("%d studs",math.floor(v486 + 0.5 )));v149(v482.distance,"Size",Vector2.new(v146,v147));v149(v482.distance,"Center",true);v149(v482.distance,"Position",Vector2.new(v494,v490 + 4 ));v149(v482.distance,"Color",v24);v149(v482.distance,"Outline",true);v149(v482.distance,"OutlineColor",v139);v149(v482.distance,"Transparency",1);end local function v157(v500) local v501=0;if (v136.ok and v19.esp) then local v920=v500.ViewportSize;local v921=v500.CFrame.Position;for v997,v998 in ipairs(v40.list) do local v999=v998.character;if (v999 and v999.Parent and v998.humanoid and (v998.humanoid.Health>0) and (v998.owner~=v12)) then if ( not v19.espTeamCheck or v998.enemy) then local v1106=v998.root;local v1107=v1106 and v1106.Position ;if v1107 then local v1113=(v1107-v921).Magnitude;if (v1113<=v19.espMaxDistance) then local v1117,v1118,v1119,v1120=v155(v999,v500);if (v1117 and (v1119>=0) and (v1120>=0) and (v1117<=v920.X) and (v1118<=v920.Y)) then v501+=1 local v1123=v151(v501);if v1123 then v156(v1123,v998.label,v998.humanoid,v500,v1113,v1117,v1118,v1119,v1120);end end end end end end end end for v738=v501 + 1 , #v136.slots do local v739=v136.slots[v738];if v739 then v152(v739);end end end v136.clear=function() for v740,v741 in pairs(v136.slots) do if v741 then pcall(function() v741.box:Remove();v741.healthBack:Remove();v741.healthFill:Remove();v741.name:Remove();v741.distance:Remove();v741.tracer:Remove();end);end end table.clear(v136.slots);v136.ok=false;end;local function v159() local v503=v8.CurrentCamera;if  not v503 then return;end v157(v503);if  not v135.ok then return;end local v504=v503.ViewportSize;local v505=Vector2.new(v504.X * 0.5 ,v504.Y * 0.5 );local v506,v507=false,0;if v19.silentAim then v506=true;v507=v51(v19.silentFov);elseif v19.aimbot then v506=true;v507=v51(v19.aimbotFov);end pcall(function() v135.circle.Visible=v506;v135.circle.Position=v505;v135.circle.Radius=v507;v135.circle.Color=v23;v135.dot.Visible=true;v135.dot.Position=v505;v135.dot.Color=v23;end);end local function v160() v136.clear();if  not v135.ok then return;end pcall(function() v135.circle:Remove();v135.dot:Remove();end);v135.ok=false;end local v161="https://aetosai.app/";local v162=10;local v163=Color3.fromRGB(255,122,47);local v164=Color3.fromRGB(92,160,255);local v165={TextColor=Color3.fromHex("#E8EEF9"),Background=Color3.fromHex("#0D111A"),Topbar=Color3.fromHex("#121826"),Shadow=Color3.fromHex("#000000"),NotificationBackground=Color3.fromHex("#141B2B"),NotificationActionsBackground=Color3.fromHex("#1E2A42"),TabBackground=Color3.fromHex("#161F30"),TabStroke=Color3.fromHex("#2A3650"),TabBackgroundSelected=Color3.fromHex("#FF7A2F"),TabTextColor=Color3.fromHex("#C7D2E6"),SelectedTabTextColor=Color3.fromHex("#0B0F17"),ElementBackground=Color3.fromHex("#151D2C"),ElementBackgroundHover=Color3.fromHex("#1C273B"),SecondaryElementBackground=Color3.fromHex("#1F2B42"),ElementStroke=Color3.fromHex("#2B3852"),SecondaryElementStroke=Color3.fromHex("#313F5C"),SliderBackground=Color3.fromHex("#1F2B42"),SliderProgress=Color3.fromHex("#FF7A2F"),SliderStroke=Color3.fromHex("#3A4A6A"),ToggleBackground=Color3.fromHex("#1F2B42"),ToggleEnabled=Color3.fromHex("#FF7A2F"),ToggleDisabled=Color3.fromHex("#273349"),ToggleEnabledStroke=Color3.fromHex("#FF9A5C"),ToggleDisabledStroke=Color3.fromHex("#3A4A6A"),ToggleEnabledOuterStroke=Color3.fromHex("#0D111A"),ToggleDisabledOuterStroke=Color3.fromHex("#2B3852"),DropdownSelected=Color3.fromHex("#2A3A58"),DropdownUnselected=Color3.fromHex("#151D2C"),InputBackground=Color3.fromHex("#111827"),InputStroke=Color3.fromHex("#334260"),PlaceholderColor=Color3.fromHex("#7F8BA3")};local v166={rayfield=nil,window=nil,nextStatus=0,targetLabel=nil,lastTargetText=nil,tracked={},promo=nil,promoConnection=nil};local v167;local v168=nil;local function v169(v509) local v510=v166.rayfield;if  not v510 then return;end pcall(function() v510:Notify({Title="Tunnel War Exploits",Content=v509,Duration=3});end);end local function v170(v511) local v512=false;local v513,v514=pcall(function() return game:GetService("GuiService");end);if (v513 and v514) then local v922,v923=pcall(function() return v514.OpenBrowserWindow;end);if (v922 and (typeof(v923)=="function")) then v512=pcall(function() v514:OpenBrowserWindow(v161);end);end end if  not v512 then local v924,v925=pcall(getgenv);local v926=(v924 and (type(v925)=="table") and v925) or nil ;for v1000,v1001 in ipairs({"open_url","openurl","openUrl"}) do local v1002=nil;if v926 then v1002=rawget(v926,v1001);end if ((type(v1002)~="function") and (typeof(getfenv)=="function")) then local v1063,v1064=pcall(getfenv);if (v1063 and (type(v1064)=="table")) then v1002=rawget(v1064,v1001);end end if (type(v1002)=="function") then v512=pcall(v1002,v161);if v512 then break;end end end end local v515=false;if (typeof(setclipboard)=="function") then v515=pcall(setclipboard,v161);end if v511 then if v512 then v511.Text="Opened in your browser - aetosai.app";elseif v515 then v511.Text="Link copied - paste it into your browser";else v511.Text="Visit https://aetosai.app/";end end end local function v171() local v516={};local v517,v518=pcall(function() return (gethui and gethui()) or nil ;end);if (v517 and v518) then v516[ #v516 + 1 ]=v518;end local v519,v520=pcall(function() return game:GetService("CoreGui");end);if (v519 and v520) then v516[ #v516 + 1 ]=v520;local v929,v930=pcall(function() return v520:FindFirstChild("RobloxGui");end);if (v929 and v930) then v516[ #v516 + 1 ]=v930;end end for v749,v750 in ipairs(v516) do local v751,v752=pcall(function() return v750:FindFirstChild("Rayfield");end);if (v751 and v752) then local v1003,v1004=pcall(function() local v1045=v752:FindFirstChild("Main");return v1045 and v1045:FindFirstChild("TabList") ;end);if (v1003 and v1004) then local v1065,v1066=pcall(function() return v1004:FindFirstChild("Rayfield Settings");end);if (v1065 and v1066) then pcall(function() v1066.Visible=false;end);end end end end end local function v172(v521) local v522=v12;if  not v522 then v521();return;end local v523=v522:FindFirstChild("PlayerGui");if  not v523 then v521();return;end local v524=Instance.new("ScreenGui");v524.Name="TunnelWarPromo";v524.DisplayOrder=10000;v524.IgnoreGuiInset=true;v524.ResetOnSpawn=false;v524.Parent=v523;v166.promo=v524;local v531=Instance.new("Frame");v531.Name="Backdrop";v531.Size=UDim2.fromScale(1,1);v531.BackgroundColor3=Color3.fromRGB(5,7,12);v531.BackgroundTransparency=1;v531.BorderSizePixel=0;v531.Parent=v524;local v538=Instance.new("Frame");v538.Name="Card";v538.AnchorPoint=Vector2.new(0.5,0.5);v538.Position=UDim2.fromScale(0.5,0.5);v538.Size=UDim2.fromOffset(560,344);v538.BackgroundColor3=Color3.fromRGB(13,17,26);v538.BorderSizePixel=0;v538.Parent=v531;local v546=Instance.new("UICorner");v546.CornerRadius=UDim.new(0,18);v546.Parent=v538;local v549=Instance.new("UIStroke");v549.Color=v163;v549.Thickness=1.5;v549.Transparency=0.35;v549.Parent=v538;local v554=Instance.new("UIPadding");v554.PaddingTop=UDim.new(0,24);v554.PaddingBottom=UDim.new(0,24);v554.PaddingLeft=UDim.new(0,28);v554.PaddingRight=UDim.new(0,28);v554.Parent=v538;local v560=Instance.new("UIListLayout");v560.FillDirection=Enum.FillDirection.Vertical;v560.HorizontalAlignment=Enum.HorizontalAlignment.Center;v560.VerticalAlignment=Enum.VerticalAlignment.Center;v560.Padding=UDim.new(0,8);v560.SortOrder=Enum.SortOrder.LayoutOrder;v560.Parent=v538;local function v571(v753,v754,v755,v756,v757,v758,v759,v760) local v761=Instance.new("TextLabel");v761.Name=v753;v761.LayoutOrder=v760;v761.Size=UDim2.fromOffset(v755,v756);v761.BackgroundTransparency=1;v761.Font=(v758 and Enum.Font.GothamBold) or Enum.Font.Gotham ;v761.Text=v754;v761.TextSize=v757;v761.TextColor3=v759 or Color3.fromRGB(232,238,249) ;v761.TextWrapped=true;v761.TextXAlignment=Enum.TextXAlignment.Center;v761.TextYAlignment=Enum.TextYAlignment.Center;v761.Parent=v538;return v761;end v571("Kicker","TUNNEL WAR EXPLOITS",480,18,14,true,v163,1);v571("MadeBy","This exploit was made by Aetos AI.",500,34,25,true,nil,2);v571("Tagline","Make your own exploits today with this uncensored AI.",500,42,16,false,Color3.fromRGB(184,196,218),3);local v572=Instance.new("TextButton");v572.Name="AetosLink";v572.LayoutOrder=4;v572.Size=UDim2.fromOffset(480,28);v572.BackgroundTransparency=1;v572.AutoButtonColor=false;v572.Font=Enum.Font.GothamBold;v572.Text=v161;v572.TextSize=18;v572.TextColor3=v164;v572.Parent=v538;local v584=v571("LinkHint","Click the link to open it in your browser.",500,16,13,false,Color3.fromRGB(127,139,163),5);v572.Activated:Connect(function() pcall(v170,v584);end);local v585=Instance.new("Frame");v585.Name="Spacer";v585.LayoutOrder=6;v585.Size=UDim2.fromOffset(1,4);v585.BackgroundTransparency=1;v585.Parent=v538;local v591=Instance.new("Frame");v591.Name="ProgressTrack";v591.LayoutOrder=7;v591.Size=UDim2.fromOffset(460,10);v591.BackgroundColor3=Color3.fromRGB(34,45,66);v591.BorderSizePixel=0;v591.Parent=v538;local v598=Instance.new("UICorner");v598.CornerRadius=UDim.new(1,0);v598.Parent=v591;local v601=Instance.new("Frame");v601.Name="ProgressFill";v601.Size=UDim2.new(0,0,1,0);v601.BackgroundColor3=v163;v601.BorderSizePixel=0;v601.Parent=v591;local v607=Instance.new("UICorner");v607.CornerRadius=UDim.new(1,0);v607.Parent=v601;local v610=v571("PromoStatus","Continue in "   .. tostring(v162)   .. "s" ,500,18,14,false,Color3.fromRGB(184,196,218),8);local v611=Instance.new("TextButton");v611.Name="ContinueButton";v611.LayoutOrder=9;v611.Size=UDim2.fromOffset(210,44);v611.BackgroundColor3=Color3.fromRGB(42,51,69);v611.BorderSizePixel=0;v611.AutoButtonColor=false;v611.Active=false;v611.Font=Enum.Font.GothamBold;v611.Text="Continue";v611.TextSize=17;v611.TextColor3=Color3.fromRGB(135,148,170);v611.Parent=v538;local v624=Instance.new("UICorner");v624.CornerRadius=UDim.new(0,10);v624.Parent=v611;v10:Create(v531,TweenInfo.new(0.35,Enum.EasingStyle.Quad),{BackgroundTransparency=0.25}):Play();local v627=os.clock();local v628=false;local v629=false;local function v630() if v166.promoConnection then pcall(function() v166.promoConnection:Disconnect();end);v166.promoConnection=nil;end end local function v631(v776) if v628 then return;end v628=true;v601.Size=UDim2.new(v776,0,1,0);v610.Text="Ready - click Continue";v611.Active=true;v611.AutoButtonColor=true;v611.BackgroundColor3=v163;v611.TextColor3=Color3.fromRGB(13,17,26);v630();end v166.promoConnection=v5.RenderStepped:Connect(function() if v629 then return;end local v783=os.clock() -v627 ;if (v783>=v162) then v631(1);return;end local v784=math.clamp(v783/v162 ,0,1);v601.Size=UDim2.new(v784,0,1,0);v610.Text="Continue in "   .. tostring(math.max(1,math.ceil(v162-v783 )))   .. "s" ;end);v611.Activated:Connect(function() if ( not v628 or v629) then return;end v629=true;v630();pcall(function() v10:Create(v531,TweenInfo.new(0.25,Enum.EasingStyle.Quad),{BackgroundTransparency=1}):Play();end);task.delay(0.25,function() if (v166.promo==v524) then v166.promo=nil;end pcall(function() v524:Destroy();end);v521();end);end);end local function v173() local v633,v634=pcall(function() if (typeof(loadstring)~="function") then error("loadstring is not available in this executor");end local v787=v3();if  not v787 then error("could not download Rayfield from GitHub");end local v788=loadstring(v787);if  not v788 then error("the download of Rayfield did not compile");end return v788();end);if ( not v633 or (typeof(v634)~="table")) then warn("Tunnel War: Rayfield failed to load ("   .. tostring(v634)   .. ")" );return;end local v635=v634;v166.rayfield=v635;v168=v19.bind;local v638=v635:CreateWindow({Name="Tunnel War Exploits",LoadingTitle="Tunnel War Exploits",LoadingSubtitle="Made by Aetos AI - Make your own exploits today!",Theme=v165,ToggleUIKeybind=v19.bind,ConfigurationSaving={Enabled=false},Discord={Enabled=false},KeySystem=false,DisableBuildWarnings=true,DisableRayfieldPrompts=true});v166.window=v638;if  not v638 then return;end v171();local function v640(v789,v790,v791) v789:CreateToggle({Name=v790,Flag="tw_"   .. v791 ,CurrentValue=v19[v791]==true ,Callback=function(v931) v19[v791]=v931;if ((v791=="fullAuto") and (v931==false)) then v111(true);end v26();end});v166.tracked[ #v166.tracked + 1 ]={flag="tw_"   .. v791 ,key=v791};end local function v641(v793,v794,v795,v796,v797,v798,v799) v793:CreateSlider({Name=v794,Flag="tw_"   .. v795 ,Range={v796,v797},Increment=v798,Suffix=v799,CurrentValue=v19[v795],Callback=function(v933) v19[v795]=v933;v26();end});end local function v642(v800,v801,v802,v803,v804) v800:CreateDropdown({Name=v801,Flag="tw_"   .. v802 ,Options=v803,CurrentOption={tostring(v19[v802])},Callback=function(v935) local v936=((type(v935)=="table") and v935[1]) or v935 ;if (v936==nil) then return;end v19[v802]=v936;v26();if v804 then v804(v936);end end});end local function v643(v805,v806,v807,v808) v805:CreateKeybind({Name=v806,Flag="tw_"   .. v807 ,CurrentKeybind=v19[v807].Name,HoldToInteract=false,CallOnChange=true,Callback=function(v938) local v939,v940=pcall(function() return Enum.KeyCode[v938];end);if ( not v939 or  not v940) then return;end v19[v807]=v940;v26();if v808 then v808(v940);end end});end local v644=v638:CreateTab("Aim",0);local v645=v644:CreateParagraph({Title="Target",Content="No target in view"});v166.targetLabel=v645;v644:CreateSection("Silent aim");v640(v644,"Silent aim","silentAim");v642(v644,"Aim part","silentPart",v20);v641(v644,"FOV","silentFov",5,180,1,"deg");v641(v644,"Hit chance","hitChance",0,100,1,"%");v640(v644,"Wall check","wallCheck");v640(v644,"Skip spawn shield","skipShield");v640(v644,"Highlight target","highlight");v644:CreateColorPicker({Name="Highlight colour",Flag="tw_highlightColor",Color=v23,Callback=function(v809) v23=v809;if (v49.target and v19.highlight) then v65(v49.target);end end});v644:CreateParagraph({Title="Detectable: silent aim",Content="Low risk. Works as soon as the toggle is on, no aim key needed. The server sees a normal shot aimed at your target; a strict aim-angle check or a watching player can tell. Keep Hit chance under 100% to look human."});v644:CreateSection("Aimbot");v640(v644,"Aimbot","aimbot");v642(v644,"Activation","aimMode",{"Hold","Toggle"},function() v49.latched=false;end);v642(v644,"Aim part","aimPart",v20);v641(v644,"FOV","aimbotFov",5,180,1,"deg");v640(v644,"Wall check","aimbotWallCheck");v641(v644,"Smoothing","smooth",0,0.95,0.05,"");v644:CreateParagraph({Title="Detectable: aimbot",Content="Medium risk. Moves your camera and turns your character, so other players can see it. Smoothing above 0.35 looks more natural."});v644:CreateSection("Triggerbot");v640(v644,"Triggerbot","triggerbot");v640(v644,"Use silent aim target","triggerUsesSilent");v641(v644,"Crosshair radius","triggerRadius",2,60,1,"px");v644:CreateParagraph({Title="Detectable: triggerbot",Content="Medium risk. Fires the moment a target is in range, so very fast or perfectly timed shots can look suspicious. Works without the aim key."});local v647=v638:CreateTab("ESP",0);v647:CreateSection("ESP");v640(v647,"ESP","esp");v640(v647,"Team check","espTeamCheck");v640(v647,"Box","espBox");v640(v647,"Health bar","espHealth");v640(v647,"Name","espName");v640(v647,"Distance","espDistance");v640(v647,"Tracer","espTracer");v641(v647,"Max distance","espMaxDistance",50,2000,25," studs");v647:CreateColorPicker({Name="ESP colour",Flag="tw_espColor",Color=v24,Callback=function(v811) v24=v811;end});v647:CreateParagraph({Title="Detectable: ESP",Content="Low risk. Draws only on your screen, so the server cannot see it; a player watching your screen can. Team check shows enemies only."});local v648=v638:CreateTab("Guns",0);v648:CreateSection("Guns");v640(v648,"No spread","noSpread");v648:CreateParagraph({Title="Detectable: no spread",Content="Low risk. Moves each shot's target so the game's own spread lands where you aimed. A strict aim check can notice."});v640(v648,"Full auto","fullAuto");v640(v648,"Auto reload","autoReload");v640(v648,"Clean scope","cleanScope");v640(v648,"Scope zoom","scopeZoom");v641(v648,"Zoomed FOV","zoomFov",10,90,1,"deg");v648:CreateParagraph({Title="Detectable: guns",Content="Full auto and auto reload use the game's own limits. Clean scope and Scope zoom change only your screen, so the server cannot see them."});local v649=v638:CreateTab("Melee",0);v649:CreateSection("Knife");v640(v649,"Knife reach","knifeReach");v649:CreateParagraph({Title="Detectable: knife reach",Content="Medium risk. Sends the hit for your locked target up to 10 studs away when the aim key is held. The server enforces that 10 stud limit."});v640(v649,"Knife aura","knifeAura");v649:CreateParagraph({Title="Detectable: knife aura",Content="Medium risk. Swings every 0.62 s when an enemy is within 10 studs. The normal hit box reaches about 4.5 studs, so it can look suspicious."});v640(v649,"Knife throw aim","knifeAim");v649:CreateSection("Grenade");v640(v649,"Grenade aimbot","grenadeAim");v649:CreateParagraph({Title="Detectable: throws",Content="Medium risk. Knife throw aim moves the release point to your target. Grenade aimbot solves the throw arc (speed 83, lift 28). Hold the aim key while throwing."});local v650=v638:CreateTab("Tunnels",0);v650:CreateSection("Tunnels");v640(v650,"Auto dig","autoDig");v640(v650,"Tunnel bore","bore");v642(v650,"Bore direction","boreDirection",v21);v650:CreateParagraph({Title="Detectable: tunnels",Content="Auto dig repeats the shovel's own dig loop every 2 s while equipped, so low risk. Tunnel bore moves at 26 studs/s and turns your camera, so a speed check can notice."});local v651=v638:CreateTab("Options",0);v651:CreateSection("Keys");v643(v651,"Aim key","aimKey",function() v49.held=false;v49.latched=false;end);v643(v651,"Menu key","bind");v651:CreateParagraph({Title="Keys",Content="The aim key covers aimbot, knife reach, knife throw aim and grenade aimbot. Silent aim, the trigger and knife aura work without it. A new Menu key works right away; the old one keeps working until you rerun the script."});v651:CreateSection("Script");v651:CreateButton({Name="Unload script",Callback=function() v167();end});v651:CreateParagraph({Title="Unloading",Content="Puts the camera, hook, FOV circle and window back the way they were."});v651:CreateSection("About");v651:CreateParagraph({Title="Made by Aetos AI",Content="https://aetosai.app/"});end local function v174() local v652=v166.rayfield;local v653=v652 and v652.Flags ;if (typeof(v653)~="table") then return;end for v814,v815 in ipairs(v166.tracked) do local v816=v653[v815.flag];if v816 then local v1006=v816.CurrentValue;if ((typeof(v1006)=="boolean") and (v19[v815.key]~=v1006)) then v19[v815.key]=v1006;if ((v815.key=="fullAuto") and (v1006==false)) then v111(true);elseif (v815.key=="aimMode") then v49.latched=false;end v34(string.format("ui sync %s=%s",tostring(v815.key),tostring(v1006)));v26();end end end end local function v175() local v654=v166.targetLabel;if  not v654 then return;end local v655;if (v49.target and v49.part) then local v942=v8.CurrentCamera;local v943=(v942 and math.floor((v49.part.Position-v942.CFrame.Position).Magnitude + 0.5 )) or 0 ;v655=string.format("%s - %s, %d studs",v49.target.name,v49.part.Name,v943);else v655="No target in view";end if (v655~=v166.lastTargetText) then v166.lastTargetText=v655;local v945=pcall(function() v654:Set({Title="Target",Content=v655});end);if  not v945 then v166.targetLabel=nil;end end end local function v176(v656,v657) if (v656.KeyCode==v19.aimKey) then if v6:GetFocusedTextBox() then return;end v49.held=true;if (v19.aimMode=="Toggle") then v49.latched= not v49.latched;end v34(string.format("aim key down mode=%s latched=%s",tostring(v19.aimMode),tostring(v49.latched)));return;end if v657 then return;end if ((v656.KeyCode==v19.bind) and (v19.bind~=v168)) then local v947=v166.rayfield;if v947 then pcall(function() v947:SetVisibility( not v947:IsVisible());end);end end end local function v177(v658) if (v658.KeyCode==v19.aimKey) then v49.held=false;end end function v167() pcall(v26);pcall(v111,true);pcall(v112);v15();pcall(function() v5:UnbindFromRenderStep("TunnelWarRender");v5:UnbindFromRenderStep(v118);end);v103();pcall(v100);pcall(v49.clear);pcall(v121.reset);pcall(v160);if v166.promoConnection then pcall(function() v166.promoConnection:Disconnect();end);v166.promoConnection=nil;end if v166.promo then pcall(function() v166.promo:Destroy();end);v166.promo=nil;end if v166.rayfield then pcall(function() v166.rayfield:Destroy();end);v166.rayfield=nil;end v166.window=nil;v166.targetLabel=nil;v166.lastTargetText=nil;v121.ownGui=nil;if (v11.TunnelWar and (v11.TunnelWar.unload==v167)) then v11.TunnelWar=nil;end end local function v178() v27();v173();local v663=v166.rayfield;if v663 then pcall(function() v663:SetVisibility(false);end);v172(function() local v1007=v166.rayfield;if v1007 then pcall(function() v1007:SetVisibility(true);end);end end);end v102();v99();v14(v6.InputBegan:Connect(v176));v14(v6.InputEnded:Connect(v177));v14(v5.Heartbeat:Connect(function(v817) v174();v113(v817);end));v5:BindToRenderStep("TunnelWarRender",Enum.RenderPriority.Camera.Value + 20 ,function(v818) v174();v121.step(v818);v159();if (v29()>=v166.nextStatus) then v166.nextStatus=v29() + 0.25 ;v175();end end);v5:BindToRenderStep(v118,v119,function() v128(v8.CurrentCamera);end);v11.TunnelWar={unload=v167,version="1.0"};v169("Loaded. "   .. v19.bind.Name   .. " opens the panel." );end v178();
+	Aim points go through the game's own weapon remotes, so the server still
+	handles the hit. The menu is Rayfield, loaded from this repo's rayfield.lua.
+	Each tab lists anything the server can notice under "Detectable".
+]]
+
+local RAYFIELD_URL = "https://raw.githubusercontent.com/haganahzion/tunnelwar/main/rayfield.lua"
+local RAYFIELD_URL_FALLBACK = "https://cdn.jsdelivr.net/gh/haganahzion/tunnelwar@main/rayfield.lua"
+
+local function fetchRemote(url)
+	local ok, body = pcall(function()
+		return game:HttpGet(url)
+	end)
+	if ok and type(body) == "string" and #body > 0 then
+		return body
+	end
+	ok, body = pcall(function()
+		return game.HttpGet(game, url)
+	end)
+	if ok and type(body) == "string" and #body > 0 then
+		return body
+	end
+	return nil
+end
+
+local function fetchRayfieldSource()
+	for _, url in ipairs({ RAYFIELD_URL, RAYFIELD_URL_FALLBACK }) do
+		local body = fetchRemote(url)
+		if body then
+			return body
+		end
+	end
+	return nil
+end
+
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
+local Workspace = game:GetService("Workspace")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local TweenService = game:GetService("TweenService")
+
+local env = (typeof(getgenv) == "function" and getgenv()) or _G
+if env.TunnelWar and env.TunnelWar.unload then pcall(env.TunnelWar.unload) end
+
+local player = Players.LocalPlayer
+
+local connections = {}
+local function track(conn)
+	connections[#connections + 1] = conn
+	return conn
+end
+
+local function untrackAll()
+	for _, conn in ipairs(connections) do
+		pcall(function() conn:Disconnect() end)
+	end
+	table.clear(connections)
+end
+
+-- Settings
+
+local SETTINGS_FILE = "TunnelWar/settings.json"
+
+local DEFAULTS = {
+	-- Silent aim
+	silentAim = false,
+	silentPart = "Random",
+	silentFov = 70,
+	hitChance = 100,
+	wallCheck = true,
+	skipShield = true,
+	highlight = true,
+	aimMode = "Hold",
+	-- Aimbot
+	aimbot = false,
+	aimPart = "Head",
+	aimbotFov = 80,
+	aimbotWallCheck = true,
+	smooth = 0.35,
+	-- Triggerbot
+	triggerbot = false,
+	triggerRadius = 12,
+	triggerUsesSilent = true,
+	-- ESP
+	esp = false,
+	espTeamCheck = true,
+	espBox = true,
+	espHealth = true,
+	espName = true,
+	espDistance = true,
+	espTracer = true,
+	espMaxDistance = 500,
+	-- Guns
+	noSpread = false,
+	fullAuto = false,
+	autoReload = false,
+	cleanScope = false,
+	scopeZoom = false,
+	zoomFov = 35,
+	-- Knife
+	knifeReach = false,
+	knifeAura = false,
+	knifeAim = false,
+	-- Grenade
+	grenadeAim = false,
+	-- Tunnels
+	autoDig = false,
+	bore = false,
+	boreDirection = "Down",
+}
+
+local ENUM_KEYS = {
+	aimKey = Enum.KeyCode.LeftAlt,
+	bind = Enum.KeyCode.RightShift,
+}
+
+local Settings = {}
+for key, value in pairs(DEFAULTS) do
+	Settings[key] = value
+end
+for key, value in pairs(ENUM_KEYS) do
+	Settings[key] = value
+end
+
+local AIM_PARTS = {
+	"Head",
+	"HumanoidRootPart",
+	"Torso",
+	"UpperTorso",
+	"LowerTorso",
+	"LeftArm",
+	"RightArm",
+	"LeftLeg",
+	"RightLeg",
+	"Random",
+}
+
+local BORE_DIRECTIONS = { "Down", "Forward", "Up", "Left", "Right" }
+
+local HIGHLIGHT_COLORS = {
+	{ name = "Coral", color = Color3.fromHex("#FF6B57") },
+	{ name = "Sky", color = Color3.fromHex("#3F8CFF") },
+	{ name = "Mint", color = Color3.fromHex("#2F8F5B") },
+	{ name = "Gold", color = Color3.fromHex("#F2B441") },
+	{ name = "Ink", color = Color3.fromHex("#15213B") },
+}
+
+local highlightColor = HIGHLIGHT_COLORS[1].color
+local espColor = HIGHLIGHT_COLORS[1].color
+
+local saveQueued = false
+local function saveSettings()
+	if typeof(writefile) ~= "function" or saveQueued then
+		return
+	end
+	saveQueued = true
+	task.delay(0.4, function()
+		saveQueued = false
+		local out = {}
+		for key, value in pairs(Settings) do
+			if typeof(value) == "EnumItem" then
+				out[key] = value.Name
+			elseif typeof(value) == "boolean" or typeof(value) == "number" or typeof(value) == "string" then
+				out[key] = value
+			end
+		end
+		pcall(function()
+			if typeof(isfolder) == "function" and typeof(makefolder) == "function" and not isfolder("TunnelWar") then
+				makefolder("TunnelWar")
+			end
+			writefile(SETTINGS_FILE, HttpService:JSONEncode(out))
+		end)
+	end)
+end
+
+local function loadSettings()
+	if typeof(isfile) ~= "function" or typeof(readfile) ~= "function" then
+		return
+	end
+	pcall(function()
+		if not isfile(SETTINGS_FILE) then
+			return
+		end
+		local decoded = HttpService:JSONDecode(readfile(SETTINGS_FILE))
+		if typeof(decoded) ~= "table" then
+			return
+		end
+		for key, value in pairs(decoded) do
+			if DEFAULTS[key] ~= nil and typeof(value) == typeof(DEFAULTS[key]) then
+				Settings[key] = value
+			elseif ENUM_KEYS[key] ~= nil and typeof(value) == "string" then
+				local ok, enumValue = pcall(function()
+					return Enum.KeyCode[value]
+				end)
+				if ok and enumValue then
+					Settings[key] = enumValue
+				end
+			end
+		end
+	end)
+end
+
+-- Helpers
+
+local function clamp(value, low, high)
+	return math.max(low, math.min(high, value))
+end
+
+local function now()
+	return os.clock()
+end
+
+local SILENT_DEBUG_FILE = "TunnelWar/silent_debug.txt"
+local SILENT_DEBUG_MAX_LINES = 200
+local SILENT_DEBUG_FLUSH = 0.25
+local silentDebug = { lines = {}, history = {}, lastFlush = 0, lastPickNote = 0 }
+
+local function silentNote(text)
+	if not Settings.silentAim and not Settings.noSpread then
+		return
+	end
+	if #silentDebug.lines >= SILENT_DEBUG_MAX_LINES then
+		table.remove(silentDebug.lines, 1)
+	end
+	silentDebug.lines[#silentDebug.lines + 1] = string.format("[%6.2f] %s", now(), text)
+end
+
+local function silentFlush()
+	if #silentDebug.lines == 0 or now() - silentDebug.lastFlush < SILENT_DEBUG_FLUSH then
+		return
+	end
+	silentDebug.lastFlush = now()
+	if typeof(writefile) ~= "function" then
+		silentDebug.lines = {}
+		return
+	end
+	for _, line in ipairs(silentDebug.lines) do
+		silentDebug.history[#silentDebug.history + 1] = line
+	end
+	while #silentDebug.history > SILENT_DEBUG_MAX_LINES do
+		table.remove(silentDebug.history, 1)
+	end
+	silentDebug.lines = {}
+	local text = table.concat(silentDebug.history, "\n")
+	pcall(writefile, SILENT_DEBUG_FILE, text)
+end
+
+local function partFromCharacter(character, partName)
+	if not character then
+		return nil
+	end
+	if partName == "Random" then
+		local names = {
+			"Head",
+			"UpperTorso",
+			"LowerTorso",
+			"HumanoidRootPart",
+			"LeftUpperArm",
+			"RightUpperArm",
+			"LeftLowerArm",
+			"RightLowerArm",
+			"LeftUpperLeg",
+			"RightUpperLeg",
+			"Torso",
+			"Left Arm",
+			"Right Arm",
+			"Left Leg",
+			"Right Leg",
+		}
+		local found = {}
+		for _, name in ipairs(names) do
+			local part = character:FindFirstChild(name)
+			if part and part:IsA("BasePart") then
+				found[#found + 1] = part
+			end
+		end
+		if #found > 0 then
+			return found[math.random(1, #found)]
+		end
+		return character:FindFirstChild("HumanoidRootPart")
+	end
+	local aliases = {
+		Head = { "Head" },
+		HumanoidRootPart = { "HumanoidRootPart" },
+		Torso = { "UpperTorso", "Torso" },
+		UpperTorso = { "UpperTorso", "Torso" },
+		LowerTorso = { "LowerTorso", "Torso" },
+		LeftArm = { "LeftUpperArm", "Left Arm" },
+		RightArm = { "RightUpperArm", "Right Arm" },
+		LeftLeg = { "LeftUpperLeg", "Left Leg" },
+		RightLeg = { "RightUpperLeg", "Right Leg" },
+	}
+	for _, name in ipairs(aliases[partName] or { partName }) do
+		local part = character:FindFirstChild(name)
+		if part and part:IsA("BasePart") then
+			return part
+		end
+	end
+	return character:FindFirstChild("HumanoidRootPart") or character:FindFirstChildWhichIsA("BasePart")
+end
+
+local function toolKind(tool)
+	if not tool then
+		return "none"
+	end
+	local name = string.lower(tool.Name)
+	if string.find(name, "grenade") or string.find(name, "frag") or string.find(name, "bomb") or string.find(name, "nade") then
+		return "grenade"
+	end
+	if string.find(name, "knife") or string.find(name, "sword") or string.find(name, "blade") or string.find(name, "dagger") or string.find(name, "melee") then
+		return "knife"
+	end
+	if string.find(name, "dig") or string.find(name, "shovel") or string.find(name, "pick") or string.find(name, "drill") or string.find(name, "bore") then
+		return "dig"
+	end
+	return "gun"
+end
+
+local function equippedTool()
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	return character:FindFirstChildOfClass("Tool")
+end
+
+local function dismissCharacterShield(character, humanoid)
+	if not Settings.skipShield then
+		return false
+	end
+	if character:FindFirstChildOfClass("ForceField") then
+		return true
+	end
+	if humanoid:GetAttribute("SpawnShield") == true or humanoid:GetAttribute("Shield") == true or humanoid:GetAttribute("Invulnerable") == true then
+		return true
+	end
+	return false
+end
+
+-- Targets
+
+local Targets = {
+	list = {},
+	nextScan = 0,
+}
+
+local function cleanTeamName(value)
+	if typeof(value) == "string" and value ~= "" then
+		return value
+	end
+	return nil
+end
+
+local function teamFromFolder(character)
+	local node = character
+	while node and node ~= Workspace do
+		local parent = node.Parent
+		if parent and parent.Name == "TeamCharacters" and node.Name ~= "Humans" then
+			local name = cleanTeamName(node.Name)
+			if name then
+				return name
+			end
+		end
+		node = parent
+	end
+	return nil
+end
+
+local function characterTeam(character, owner)
+	if not character then
+		return nil
+	end
+	local plr = owner or Players:GetPlayerFromCharacter(character)
+	if plr and plr.Team then
+		local value = cleanTeamName(plr.Team.Name)
+		if value then
+			return value
+		end
+	end
+	local value = cleanTeamName(character:GetAttribute("TestTeam"))
+	if value then
+		return value
+	end
+	value = teamFromFolder(character)
+	if value then
+		return value
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		value = cleanTeamName(humanoid:GetAttribute("TestTeam")) or cleanTeamName(humanoid:GetAttribute("Team"))
+		if value then
+			return value
+		end
+	end
+	for _, child in ipairs(character:GetChildren()) do
+		if child:IsA("BasePart") then
+			value = cleanTeamName(child:GetAttribute("TestTeam")) or cleanTeamName(child:GetAttribute("Team"))
+			if value then
+				return value
+			end
+		end
+	end
+	return nil
+end
+
+local function localTeamName()
+	local fromCharacter = characterTeam(player.Character, player)
+	if fromCharacter then
+		return fromCharacter
+	end
+	if player.Team then
+		local value = cleanTeamName(player.Team.Name)
+		if value then
+			return value
+		end
+	end
+	return nil
+end
+
+local function isEnemyTeam(theirTeam)
+	local mine = localTeamName()
+	if mine == nil or theirTeam == nil then
+		return true
+	end
+	return string.lower(mine) ~= string.lower(theirTeam)
+end
+
+local function describeCharacter(character)
+	if not character or not character.Parent then
+		return nil
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		return nil
+	end
+	local root = character:FindFirstChild("HumanoidRootPart") or character:FindFirstChildWhichIsA("BasePart")
+	if not root then
+		return nil
+	end
+	local owner = Players:GetPlayerFromCharacter(character)
+	local team = characterTeam(character, owner)
+	return {
+		character = character,
+		humanoid = humanoid,
+		root = root,
+		owner = owner,
+		name = owner and owner.Name or character.Name,
+		label = owner and owner.DisplayName or character.Name,
+		team = team,
+		enemy = isEnemyTeam(team),
+	}
+end
+
+local function refreshTargets()
+	local seen = {}
+	local list = {}
+
+	local own = player.Character
+	if own then
+		seen[own] = true
+	end
+
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other ~= player and other.Character and not seen[other.Character] then
+			seen[other.Character] = true
+			local info = describeCharacter(other.Character)
+			if info then
+				info.isPlayer = true
+				list[#list + 1] = info
+			end
+		end
+	end
+
+	local function consider(instance)
+		local character = instance
+		while character and character ~= Workspace do
+			if character:IsA("Model") and not seen[character] then
+				seen[character] = true
+				local info = describeCharacter(character)
+				if info then
+					info.isPlayer = false
+					list[#list + 1] = info
+				end
+				return
+			end
+			character = character.Parent
+		end
+	end
+
+	local function scan(container, depth)
+		for _, child in ipairs(container:GetChildren()) do
+			if child:IsA("Model") then
+				consider(child)
+			elseif child:IsA("Folder") and depth < 4 then
+				scan(child, depth + 1)
+			end
+		end
+	end
+	scan(Workspace, 0)
+
+	Targets.list = list
+end
+
+local function isVisible(target, part, fromPosition)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local filter = {}
+	if player.Character then
+		filter[#filter + 1] = player.Character
+	end
+	if Workspace.CurrentCamera then
+		filter[#filter + 1] = Workspace.CurrentCamera
+	end
+	for _, other in ipairs(Targets.list) do
+		if other.character ~= target.character and other.enemy == false then
+			filter[#filter + 1] = other.character
+		end
+	end
+	params.FilterDescendantsInstances = filter
+	pcall(function()
+		params.CollisionGroup = "TunnelWeaponRay"
+	end)
+	local direction = part.Position - fromPosition
+	for _ = 1, 8 do
+		local result = Workspace:Raycast(fromPosition, direction, params)
+		if not result then
+			return true
+		end
+		if result.Instance:IsDescendantOf(target.character) then
+			return true
+		end
+		if result.Instance.Transparency >= 0.9 or not result.Instance.CanCollide then
+			filter[#filter + 1] = result.Instance
+			params.FilterDescendantsInstances = filter
+		else
+			return false
+		end
+	end
+	return true
+end
+
+-- Aim
+
+local Aim = {
+	target = nil,
+	part = nil,
+	screen = nil,
+	held = false,
+	latched = false,
+	nextPick = 0,
+}
+
+local function viewportSize()
+	local cam = Workspace.CurrentCamera
+	return cam.ViewportSize
+end
+
+local function fovRadius(degrees)
+	local cam = Workspace.CurrentCamera
+	local viewport = cam.ViewportSize
+	local half = viewport.Y * 0.5
+	local camFov = math.rad(clamp(cam.FieldOfView, 1, 179))
+	local wanted = math.rad(clamp(degrees, 1, 179))
+	return half * math.tan(wanted * 0.5) / math.tan(camFov * 0.5)
+end
+
+local function project(position)
+	local cam = Workspace.CurrentCamera
+	local screen, onScreen = cam:WorldToViewportPoint(position)
+	if screen.Z <= 0 or not onScreen then
+		return nil, screen
+	end
+	return screen, screen
+end
+
+local function targetCandidates(mode)
+	local cam = Workspace.CurrentCamera
+	local camPos = cam.CFrame.Position
+	local center = cam.ViewportSize * 0.5
+	local degrees
+	if mode == "silent" then
+		degrees = Settings.silentFov
+	else
+		degrees = Settings.aimbotFov
+	end
+	local radius = fovRadius(degrees)
+	local partName = mode == "silent" and Settings.silentPart or Settings.aimPart
+	local wall = mode == "silent" and Settings.wallCheck or Settings.aimbotWallCheck
+
+	local candidates = {}
+	local enemies, inRange, blocked = 0, 0, 0
+	for _, info in ipairs(Targets.list) do
+		if not info.enemy then
+			continue
+		end
+		enemies = enemies + 1
+		if not info.character.Parent or not info.humanoid.Parent or info.humanoid.Health <= 0 then
+			continue
+		end
+		if not dismissCharacterShield(info.character, info.humanoid) then
+			local part = partFromCharacter(info.character, partName)
+			if part then
+				local screen = project(part.Position)
+				if screen then
+					local offset = (Vector2.new(screen.X, screen.Y) - center).Magnitude
+					if offset <= radius then
+						inRange = inRange + 1
+						local ok, visible = true, true
+						if wall then
+							ok, visible = pcall(isVisible, info, part, camPos)
+						end
+						if ok and visible then
+							candidates[#candidates + 1] = {
+								info = info,
+								part = part,
+								screen = screen,
+								offset = offset,
+								distance = (camPos - part.Position).Magnitude,
+							}
+						else
+							blocked = blocked + 1
+						end
+					end
+				end
+			end
+		end
+	end
+	if mode == "silent" and #candidates == 0 and now() - silentDebug.lastPickNote >= 0.5 then
+		silentDebug.lastPickNote = now()
+		local sample = {}
+		for index = 1, math.min(#Targets.list, 4) do
+			local info = Targets.list[index]
+			sample[#sample + 1] = string.format("%s:%s", tostring(info.team), tostring(info.enemy))
+		end
+		silentNote(string.format(
+			"pick none: list=%d enemies=%d inRange=%d blocked=%d fov=%.0f wall=%s mine=%s teams=%s",
+			#Targets.list, enemies, inRange, blocked, degrees, tostring(wall), tostring(localTeamName()),
+			table.concat(sample, ",")
+		))
+	end
+	table.sort(candidates, function(a, b)
+		if math.abs(a.offset - b.offset) > 0.001 then
+			return a.offset < b.offset
+		end
+		return a.distance < b.distance
+	end)
+	return candidates
+end
+
+local function pickTarget(mode, useSilent)
+	local first = targetCandidates(mode)[1]
+	if first then
+		return first.info, first.part, first.screen
+	end
+	return nil
+end
+
+local silentShotSeq = 0
+local silentLastShot = setmetatable({}, { __mode = "k" })
+
+local function silentTargetForShot(candidates)
+	local chosen, chosenLast, chosenOffset, chosenDistance
+	for _, candidate in ipairs(candidates) do
+		local last = silentLastShot[candidate.info.character] or 0
+		if not chosen
+			or last < chosenLast
+			or (last == chosenLast and (candidate.offset < chosenOffset
+				or (candidate.offset == chosenOffset and candidate.distance < chosenDistance))) then
+			chosen = candidate
+			chosenLast = last
+			chosenOffset = candidate.offset
+			chosenDistance = candidate.distance
+		end
+	end
+	return chosen
+end
+
+local function recordSilentShot(candidate)
+	silentShotSeq += 1
+	silentLastShot[candidate.info.character] = silentShotSeq
+end
+
+local KNIFE_RANGE = 10
+local KNIFE_AURA_RANGE = 10
+
+local function ownRootPart()
+	local character = player.Character
+	return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+local function withinAuraRange(info)
+	if not info or not info.character or not info.character.Parent or not info.root then
+		return false
+	end
+	local ownRoot = ownRootPart()
+	if not ownRoot then
+		return false
+	end
+	return (ownRoot.Position - info.root.Position).Magnitude <= KNIFE_AURA_RANGE
+end
+
+local function pickNearby(radius, partName)
+	local ownRoot = ownRootPart()
+	if not ownRoot then
+		return nil, nil, nil
+	end
+	local best, bestDistance, bestPart, bestScreen
+	for _, info in ipairs(Targets.list) do
+		if info.enemy and not dismissCharacterShield(info.character, info.humanoid) then
+			local root = info.root
+			if root then
+				local distance = (root.Position - ownRoot.Position).Magnitude
+				if distance <= radius and (not bestDistance or distance < bestDistance) then
+					local part = partFromCharacter(info.character, partName) or root
+					local screen = project(part.Position)
+					if screen then
+						best, bestDistance, bestPart, bestScreen = info, distance, part, screen
+					end
+				end
+			end
+		end
+	end
+	return best, bestPart, bestScreen
+end
+
+local function targetAlive(info, part)
+	if not info or not info.character or not info.character.Parent then
+		return false
+	end
+	if info.enemy == false then
+		return false
+	end
+	if not info.humanoid.Parent or info.humanoid.Health <= 0 then
+		return false
+	end
+	if dismissCharacterShield(info.character, info.humanoid) then
+		return false
+	end
+	if not part or not part.Parent then
+		return false
+	end
+	return true
+end
+
+local function setHighlight(info)
+	if Aim.highlight then
+		pcall(function() Aim.highlight:Destroy() end)
+		Aim.highlight = nil
+	end
+	if info and Settings.highlight then
+		local highlight = Instance.new("Highlight")
+		highlight.Name = "TWLock"
+		highlight.FillColor = highlightColor
+		highlight.FillTransparency = 0.55
+		highlight.OutlineColor = highlightColor
+		highlight.OutlineSize = 2
+		highlight.Adornee = info.character
+		highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		highlight.Parent = info.character
+		Aim.highlight = highlight
+	end
+end
+
+local function lockTarget(info, part, screen)
+	if Aim.target ~= info or Aim.part ~= part then
+		Aim.target = info
+		Aim.part = part
+		setHighlight(info)
+	end
+	Aim.screen = screen
+end
+
+function Aim.clear()
+	Aim.target = nil
+	Aim.part = nil
+	Aim.screen = nil
+	setHighlight(nil)
+end
+
+function Aim.active()
+	if Settings.aimMode == "Toggle" then
+		return Aim.latched or Aim.held
+	end
+	return Aim.held
+end
+
+function Aim.update()
+	if now() >= Targets.nextScan then
+		Targets.nextScan = now() + 0.25
+		refreshTargets()
+	end
+
+	local keyed = Aim.active()
+	local wantsSilent = Settings.silentAim
+	local wantsAimbot = Settings.aimbot and keyed
+	local wantsTrigger = Settings.triggerbot
+	local wantsThrow = keyed and (Settings.knifeAim or Settings.knifeReach or Settings.grenadeAim)
+	local wantsAura = Settings.knifeAura
+
+	if not (wantsSilent or wantsAimbot or wantsTrigger or wantsThrow or wantsAura) then
+		if Aim.target then
+			Aim.clear()
+		end
+		return
+	end
+
+	if now() < Aim.nextPick then
+		return
+	end
+	Aim.nextPick = now() + 0.06
+
+	local onlyAura = wantsAura and not (wantsSilent or wantsAimbot or wantsTrigger or wantsThrow)
+
+	if Aim.target and not wantsSilent then
+		local screen = nil
+		if targetAlive(Aim.target, Aim.part) then
+			screen = project(Aim.part.Position)
+		end
+		if screen and (not onlyAura or withinAuraRange(Aim.target)) then
+			lockTarget(Aim.target, Aim.part, screen)
+			return
+		end
+	end
+
+	local info, part, screen
+	if wantsSilent or wantsThrow then
+		info, part, screen = pickTarget("silent", Settings.silentAim)
+	elseif wantsAimbot or wantsTrigger then
+		info, part, screen = pickTarget("aimbot", false)
+	elseif wantsAura then
+		info, part, screen = pickNearby(KNIFE_AURA_RANGE, "HumanoidRootPart")
+	end
+	if info then
+		lockTarget(info, part, screen)
+	else
+		Aim.clear()
+	end
+end
+
+-- Weapon remotes
+
+local remoteCache = setmetatable({}, { __mode = "k" })
+local remoteNames = setmetatable({}, { __mode = "k" })
+local spreadUse = setmetatable({}, { __mode = "k" })
+local slashClaims = setmetatable({}, { __mode = "k" })
+
+local lastWeaponAction = nil
+
+local GRENADE_SPEED = 83
+local GRENADE_LIFT = 28
+local GRENADE_GRAVITY_FACTOR = 0.5
+local KNIFE_CLAIM_DELAY = 0.15
+local KNIFE_AURA_INTERVAL = 0.62
+local KNIFE_AURA_HOLD = 0.04
+local FULL_AUTO_MARGIN = 0.03
+local FULL_AUTO_MIN_INTERVAL = 0.05
+local AUTO_RELOAD_DELAY = 0.4
+local AUTO_DIG_REFRESH = 2
+
+local function isRemote(instance)
+	local cached = remoteCache[instance]
+	if cached ~= nil then
+		return cached
+	end
+	local ok, class = pcall(function()
+		return instance.ClassName
+	end)
+	local value = ok and (class == "RemoteEvent" or class == "UnreliableRemoteEvent" or class == "RemoteFunction")
+	remoteCache[instance] = value or false
+	return value or false
+end
+
+local function remoteName(remote)
+	local cached = remoteNames[remote]
+	if cached ~= nil then
+		return cached
+	end
+	local ok, name = pcall(function()
+		return remote.Name
+	end)
+	local value = ok and typeof(name) == "string" and name or ""
+	remoteNames[remote] = value
+	return value
+end
+
+local function directionFrame(direction)
+	local ok, cf = pcall(function()
+		return CFrame.lookAlong(Vector3.new(0, 0, 0), direction)
+	end)
+	if ok and cf then
+		return cf
+	end
+	return CFrame.lookAt(Vector3.new(0, 0, 0), direction)
+end
+
+local function spreadDirection(seed, index, angle, baseDirection)
+	local rng = Random.new(seed + index)
+	local theta = rng:NextNumber(0, math.pi * 2)
+	local magnitude = math.sqrt(rng:NextNumber()) * math.tan(math.rad(angle))
+	local cf = directionFrame(baseDirection)
+	local offset = cf.RightVector * math.cos(theta) + cf.UpVector * math.sin(theta)
+	return (baseDirection + offset * magnitude).Unit
+end
+
+local function unspreadDirection(seed, index, angle, wanted)
+	local adjusted = wanted
+	for _ = 1, 5 do
+		local produced = spreadDirection(seed, index, angle, adjusted)
+		adjusted = (adjusted + (wanted - produced)).Unit
+	end
+	return adjusted
+end
+
+local function nextSpreadIndex(tool)
+	local attribute = tonumber(tool:GetAttribute("SpreadShotIndex")) or 0
+	local record = spreadUse[tool]
+	if not record then
+		spreadUse[tool] = { next = attribute + 1, lastSeen = attribute }
+		return attribute, attribute
+	end
+	local index = math.max(attribute, record.next)
+	if attribute < record.lastSeen then
+		index = attribute
+	end
+	record.lastSeen = attribute
+	record.next = index + 1
+	return index, attribute
+end
+
+local function patchGunFire(tool, args)
+	local originalTarget = args[3]
+	local origin = args[4]
+	local desired = originalTarget
+	local overridden = false
+	local keyed = Aim.active()
+	local wantSilent = Settings.silentAim
+	local wantAimbot = Settings.aimbot and keyed
+	local silentCount = 0
+	if wantSilent then
+		local candidates = targetCandidates("silent")
+		silentCount = #candidates
+		local chosen = silentTargetForShot(candidates)
+		if not chosen and Aim.target and Aim.part and targetAlive(Aim.target, Aim.part) then
+			chosen = { info = Aim.target, part = Aim.part, screen = Aim.screen, offset = 0, distance = 0 }
+		end
+		if chosen then
+			recordSilentShot(chosen)
+			lockTarget(chosen.info, chosen.part, chosen.screen)
+		end
+	end
+	if (wantSilent or wantAimbot) and Aim.target and Aim.part and targetAlive(Aim.target, Aim.part) then
+		local allowed = true
+		if wantSilent then
+			allowed = math.random(1, 100) <= Settings.hitChance
+		end
+		if allowed then
+			desired = Aim.part.Position
+			overridden = true
+		end
+	end
+	if Settings.silentAim then
+		local target = Aim.target
+		silentNote(string.format(
+			"fire silent=%s keyed=%s latched=%s held=%s target=%s team=%s part=%s candidates=%d seq=%d override=%s dist=%.1f hitChance=%s noSpread=%s fullAuto=%s",
+			tostring(wantSilent), tostring(keyed), tostring(Aim.latched), tostring(Aim.held),
+			target and target.name or "nil", target and tostring(target.team) or "nil",
+			Aim.part and Aim.part.Name or "nil", silentCount, silentShotSeq, tostring(overridden),
+			target and Aim.part and (Aim.part.Position - origin).Magnitude or 0, tostring(Settings.hitChance),
+			tostring(Settings.noSpread), tostring(Settings.fullAuto)
+		))
+	end
+
+	local delta = desired - origin
+	if not overridden and delta.Magnitude > 0.01 and Settings.noSpread then
+		local wanted = delta.Unit
+		local pellet = tool:GetAttribute("PelletCount")
+		local angle = tonumber(tool:GetAttribute("SpreadAngle")) or 0
+		if angle > 0 and not pellet then
+			local seed = tonumber(tool:GetAttribute("SpreadSeed")) or 0
+			local index, attribute = nextSpreadIndex(tool)
+			local adjusted = unspreadDirection(seed, index, angle, wanted)
+			if (adjusted - wanted).Magnitude > 0.0001 then
+				desired = origin + adjusted * delta.Magnitude
+			end
+			silentNote(string.format(
+				"spread tool=%s attr=%s index=%s seed=%s angle=%s moved=%s",
+				tostring(tool.Name), tostring(attribute), tostring(index), tostring(seed), tostring(angle),
+				tostring((adjusted - wanted).Magnitude > 0.0001)
+			))
+		end
+	end
+
+	if overridden or (desired - originalTarget).Magnitude > 0.001 then
+		args[3] = desired
+		return true
+	end
+	return false
+end
+
+local function grenadeDirection(aimPos, origin)
+	local flat = Vector3.new(aimPos.X - origin.X, 0, aimPos.Z - origin.Z)
+	local distance = flat.Magnitude
+	if distance < 0.5 then
+		local look = Workspace.CurrentCamera.CFrame.LookVector
+		return Vector3.new(look.X, look.Y, look.Z)
+	end
+	local gravity = (tonumber(Workspace.Gravity) or 196.2) * GRENADE_GRAVITY_FACTOR
+	local targetHeight = aimPos.Y - origin.Y
+	local function miss(sine)
+		local horizontalSpeed = GRENADE_SPEED * math.sqrt(math.max(0, 1 - sine * sine))
+		if horizontalSpeed <= 0.01 then
+			return nil
+		end
+		local time = distance / horizontalSpeed
+		local verticalSpeed = GRENADE_SPEED * sine + GRENADE_LIFT
+		return verticalSpeed * time - 0.5 * gravity * time * time - targetHeight
+	end
+
+	local root = nil
+	local previousSine, previousMiss = nil, nil
+	for step = 0, 90 do
+		local sine = -0.9 + 1.8 * step / 90
+		local value = miss(sine)
+		if value then
+			if previousMiss and previousMiss * value <= 0 then
+				local low, high, lowMiss = previousSine, sine, previousMiss
+				for _ = 1, 30 do
+					local middle = (low + high) * 0.5
+					local middleMiss = miss(middle) or 0
+					if lowMiss * middleMiss <= 0 then
+						high = middle
+					else
+						low = middle
+						lowMiss = middleMiss
+					end
+				end
+				root = (low + high) * 0.5
+				break
+			end
+			previousSine, previousMiss = sine, value
+		end
+	end
+
+	if not root then
+		local lift = math.min(distance * 0.22, 26)
+		local delta = aimPos + Vector3.new(0, lift, 0) - origin
+		if delta.Magnitude > 0.01 then
+			return delta.Unit
+		end
+		return nil
+	end
+	local horizontal = flat.Unit * math.sqrt(math.max(0, 1 - root * root))
+	return (horizontal + Vector3.new(0, root, 0)).Unit
+end
+
+local function handleKnifeSlash(remote, args, count, stamp)
+	local tool = args[1]
+	local id = args[2]
+	if typeof(tool) ~= "Instance" or not tool:IsA("Tool") or typeof(id) ~= "number" then
+		return
+	end
+	if count <= 2 then
+		local record = { id = id, stamp = stamp, claimed = false }
+		slashClaims[tool] = record
+		local reach = Settings.knifeReach and Aim.active()
+		local aura = Settings.knifeAura
+		if (reach or aura) and Aim.target and Aim.part and targetAlive(Aim.target, Aim.part) then
+			local victim = Aim.target
+			task.delay(KNIFE_CLAIM_DELAY, function()
+				if slashClaims[tool] ~= record or record.claimed then
+					return
+				end
+				if not victim.root or not victim.character or not victim.humanoid then
+					return
+				end
+				if not victim.character.Parent or not victim.humanoid.Parent or victim.humanoid.Health <= 0 then
+					return
+				end
+				local ownRoot = ownRootPart()
+				if not ownRoot then
+					return
+				end
+				if (ownRoot.Position - victim.root.Position).Magnitude > KNIFE_RANGE then
+					return
+				end
+				record.claimed = true
+				pcall(function()
+					remote:FireServer(tool, id, victim.character, false)
+				end)
+			end)
+		end
+	else
+		local record = slashClaims[tool]
+		if record and record.id == id then
+			record.claimed = true
+		end
+	end
+end
+
+local function handleCall(remote, method, ...)
+	local count = select("#", ...)
+	if count == 0 or not isRemote(remote) then
+		return nil, false
+	end
+	local args = table.pack(...)
+	local name = remoteName(remote)
+
+	if name == "WeaponAction" then
+		lastWeaponAction = remote
+		if args[2] == "Fire" then
+			local tool = args[1]
+			if typeof(tool) == "Instance" and tool:IsA("Tool") and typeof(args[3]) == "Vector3" and typeof(args[4]) == "Vector3" then
+				if patchGunFire(tool, args) then
+					return args, true
+				end
+			end
+		end
+		return nil, false
+	end
+
+	if name == "ThrowGrenade" then
+		local tool = args[1]
+		if typeof(tool) == "Instance" and tool:IsA("Tool") and typeof(args[2]) == "Vector3" then
+			if Settings.grenadeAim and Aim.active() and Aim.target and Aim.part and targetAlive(Aim.target, Aim.part) then
+				local character = player.Character
+				local head = character and character:FindFirstChild("Head")
+				local handle = tool:FindFirstChild("Handle")
+				local origin = handle and handle.Position or (head and head.Position) or Workspace.CurrentCamera.CFrame.Position
+				local direction = grenadeDirection(Aim.part.Position, origin)
+				if direction then
+					args[2] = direction
+					return args, true
+				end
+			end
+		end
+		return nil, false
+	end
+
+	if name == "KnifeThrow" then
+		if args[2] == "release" and count >= 4 and typeof(args[4]) == "Vector3" and typeof(args[1]) == "Instance" then
+			if Settings.knifeAim and Aim.active() and Aim.target and Aim.part and targetAlive(Aim.target, Aim.part) then
+				args[4] = Aim.part.Position
+				return args, true
+			end
+		end
+		return nil, false
+	end
+
+	if name == "KnifeSlash" then
+		handleKnifeSlash(remote, args, count, now())
+		return nil, false
+	end
+
+	return nil, false
+end
+
+local oldNamecall = nil
+local hooked = false
+local shotPatternModule = nil
+local shotPatternOriginal = nil
+
+local function patchShotPattern()
+	if shotPatternModule then
+		return
+	end
+	local ok, module = pcall(function()
+		local replicated = game:GetService("ReplicatedStorage")
+		local found = replicated:WaitForChild("ShotPattern", 5)
+		if not found then
+			error("ShotPattern module not found")
+		end
+		return require(found)
+	end)
+	if ok and module and type(module) == "table" and typeof(module.getDirections) == "function" then
+		shotPatternModule = module
+		shotPatternOriginal = module.getDirections
+		module.getDirections = function(self, value)
+			if Settings.noSpread then
+				return { value }
+			end
+			return shotPatternOriginal(self, value)
+		end
+	end
+end
+
+local function restoreShotPattern()
+	if shotPatternModule and shotPatternOriginal then
+		pcall(function()
+			shotPatternModule.getDirections = shotPatternOriginal
+		end)
+	end
+	shotPatternModule = nil
+	shotPatternOriginal = nil
+end
+
+local hookBypass = false
+
+local function installHook()
+	if hooked or typeof(hookmetamethod) ~= "function" then
+		return false
+	end
+	oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+		local method = getnamecallmethod()
+		if hookBypass then
+			return oldNamecall(self, ...)
+		end
+		if method == "FireServer" or method == "InvokeServer" then
+			local ok, args, changed = pcall(handleCall, self, method, ...)
+			local outArgs = args
+			if not (ok and changed and args) then
+				outArgs = table.pack(...)
+			end
+			hookBypass = true
+			local callOk, callResult = pcall(function()
+				if method == "FireServer" then
+					return table.pack(self:FireServer(table.unpack(outArgs, 1, outArgs.n)))
+				end
+				return table.pack(self:InvokeServer(table.unpack(outArgs, 1, outArgs.n)))
+			end)
+			hookBypass = false
+			if callOk then
+				return table.unpack(callResult, 1, callResult.n)
+			end
+			if Settings.silentAim then
+				silentNote("dispatch error: " .. tostring(callResult))
+			end
+			return nil
+		end
+		return oldNamecall(self, ...)
+	end)
+	hooked = true
+	return true
+end
+
+local function removeHook()
+	if not hooked or not oldNamecall then
+		return
+	end
+	hooked = false
+	pcall(function()
+		hookmetamethod(game, "__namecall", function(self, ...)
+			return oldNamecall(self, ...)
+		end)
+	end)
+end
+
+-- Feature loops
+
+local timers = {
+	tick = 0,
+	trigger = 0,
+	auto = 0,
+	reload = 0,
+	aura = 0,
+	dig = 0,
+}
+
+local fullAutoHold = { tool = nil }
+local autoDigHold = { tool = nil }
+
+local function toolAmmo(tool)
+	for _, child in ipairs(tool:GetDescendants()) do
+		if child:IsA("IntValue") or child:IsA("NumberValue") then
+			local name = string.lower(child.Name)
+			if string.find(name, "ammo") or string.find(name, "mag") or string.find(name, "clip") then
+				return child.Value
+			end
+		end
+	end
+	for _, attribute in ipairs({ "Ammo", "CurrentAmmo", "Clip", "Magazine", "Mag" }) do
+		local value = tool:GetAttribute(attribute)
+		if typeof(value) == "number" then
+			return value
+		end
+	end
+	return nil
+end
+
+local function mouseClick()
+	if typeof(mouse1click) == "function" then
+		pcall(mouse1click)
+		return
+	end
+	local viewport = viewportSize()
+	local x = math.floor(viewport.X * 0.5)
+	local y = math.floor(viewport.Y * 0.5)
+	pcall(function()
+		VirtualInputManager:SendMouseButtonEvent(x, y, 0, true, game, 0)
+		VirtualInputManager:SendMouseButtonEvent(x, y, 0, false, game, 0)
+	end)
+end
+
+local function sendReload()
+	if typeof(keypress) == "function" then
+		pcall(keypress, 0x52)
+		return
+	end
+	pcall(function()
+		VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.R, false, game)
+		task.delay(0.06, function()
+			VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.R, false, game)
+		end)
+	end)
+end
+
+local function findRemote(name)
+	local ok, replicated = pcall(function()
+		return game:GetService("ReplicatedStorage")
+	end)
+	if not ok or not replicated then
+		return nil
+	end
+	local found, remote = pcall(function()
+		return replicated:FindFirstChild(name)
+	end)
+	return found and remote or nil
+end
+
+local function releaseFullAuto(force)
+	local held = fullAutoHold.tool
+	fullAutoHold.tool = nil
+	local tool = held or (force and equippedTool()) or nil
+	if tool then
+		pcall(function()
+			tool:Deactivate()
+		end)
+	end
+end
+
+local function releaseAutoDig()
+	local held = autoDigHold.tool
+	if held then
+		autoDigHold.tool = nil
+		pcall(function()
+			held:Deactivate()
+		end)
+	end
+end
+
+local function tickFeatures(dt)
+	local stamp = now()
+	if typeof(UserInputService.IsKeyDown) == "function" then
+		if UserInputService:GetFocusedTextBox() then
+			Aim.held = false
+		else
+			Aim.held = UserInputService:IsKeyDown(Settings.aimKey) == true
+		end
+	end
+	Aim.update()
+	silentFlush()
+
+	if Settings.triggerbot and Aim.target and Aim.screen and stamp >= timers.trigger then
+		local center = viewportSize() * 0.5
+		local offset = (Vector2.new(Aim.screen.X, Aim.screen.Y) - center).Magnitude
+		local allowed = Settings.triggerUsesSilent or offset <= Settings.triggerRadius
+		if allowed and not UserInputService:GetFocusedTextBox() then
+			timers.trigger = stamp + 0.07
+			mouseClick()
+		end
+	end
+
+	local tool = equippedTool()
+	local kind = toolKind(tool)
+
+	if Settings.fullAuto and tool and kind == "gun" then
+		local mouseDown = false
+		if typeof(UserInputService.IsMouseButtonPressed) == "function" then
+			local ok, pressed = pcall(function()
+				return UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
+			end)
+			mouseDown = ok and pressed == true
+		end
+		local want = mouseDown
+		local reloading = tool:GetAttribute("Reloading") == true
+		local ammo = tonumber(toolAmmo(tool))
+		local canFire = not reloading and (ammo == nil or ammo > 0)
+		if want and canFire then
+			if fullAutoHold.tool and fullAutoHold.tool ~= tool then
+				releaseFullAuto()
+			end
+			fullAutoHold.tool = tool
+			local interval = (tonumber(tool:GetAttribute("ShotInterval")) or 0.2) + FULL_AUTO_MARGIN
+			interval = math.max(interval, FULL_AUTO_MIN_INTERVAL)
+			if stamp >= timers.auto then
+				timers.auto = stamp + interval
+				pcall(function()
+					tool:Activate()
+				end)
+			end
+		else
+			releaseFullAuto()
+		end
+	else
+		releaseFullAuto()
+	end
+
+	if Settings.autoReload and tool and kind == "gun" and stamp >= timers.reload then
+		timers.reload = stamp + AUTO_RELOAD_DELAY
+		local ammo = tonumber(toolAmmo(tool))
+		local reloading = tool:GetAttribute("Reloading") == true
+		if ammo and ammo <= 0 and not reloading then
+			local remote = lastWeaponAction or findRemote("WeaponAction")
+			if remote then
+				pcall(function()
+					remote:FireServer(tool, "Reload")
+				end)
+			else
+				sendReload()
+			end
+		end
+	end
+
+	if Settings.knifeAura and tool and kind == "knife" and Aim.target and Aim.part and withinAuraRange(Aim.target) and stamp >= timers.aura then
+		timers.aura = stamp + KNIFE_AURA_INTERVAL
+		pcall(function()
+			tool:Activate()
+		end)
+		task.delay(KNIFE_AURA_HOLD, function()
+			pcall(function()
+				tool:Deactivate()
+			end)
+		end)
+	end
+
+	if Settings.autoDig and tool and kind == "dig" then
+		if autoDigHold.tool and autoDigHold.tool ~= tool then
+			releaseAutoDig()
+		end
+		autoDigHold.tool = tool
+		if stamp >= timers.dig then
+			timers.dig = stamp + AUTO_DIG_REFRESH
+			pcall(function()
+				tool:Activate()
+			end)
+		end
+	else
+		releaseAutoDig()
+	end
+end
+
+-- Camera (bore, aimbot, scope)
+
+local VIEWMODEL_TORSO_NAME = "ViewModelTorso"
+local VIEWMODEL_OFFSET_ATTRIBUTE = "ViewModelOffset"
+local VIEWMODEL_BASE_HEIGHT = -0.5
+local VIEWMODEL_NEAR_DISTANCE = 1
+local VIEWMODEL_STEP_NAME = "TunnelWarViewModelFix"
+local VIEWMODEL_STEP_PRIORITY = 3001
+local VIEWMODEL_ARM_PARTS = {
+	"LeftUpperArm",
+	"LeftLowerArm",
+	"LeftHand",
+	"RightUpperArm",
+	"RightLowerArm",
+	"RightHand",
+}
+
+local Render = {
+	baseFov = nil,
+	scoped = false,
+	boreVelocity = nil,
+	boreActive = false,
+	boreFlat = nil,
+	autoRotate = nil,
+	nextScopeScan = 0,
+	scopeHidden = {},
+	viewModelTarget = nil,
+	viewModelModel = nil,
+	viewModelCharacter = nil,
+}
+
+local function flatLook(look)
+	local flat = Vector3.new(look.X, 0, look.Z)
+	if flat.Magnitude < 0.01 then
+		return nil
+	end
+	return flat.Unit
+end
+
+local function alignRootToCamera(camera, root)
+	if not camera or not root then
+		return
+	end
+	local flat = flatLook(camera.CFrame.LookVector)
+	if not flat then
+		return
+	end
+	root.CFrame = CFrame.lookAlong(root.Position, flat)
+end
+
+local function viewModelForCamera(camera)
+	for _, child in ipairs(camera:GetChildren()) do
+		if child:FindFirstChild(VIEWMODEL_TORSO_NAME) then
+			return child
+		end
+	end
+	return nil
+end
+
+local function viewModelTarget(camera, tool)
+	local offset = Vector3.new(0, 0, 0)
+	if tool then
+		local value = tool:GetAttribute(VIEWMODEL_OFFSET_ATTRIBUTE)
+		if typeof(value) == "Vector3" then
+			offset = value
+		end
+	end
+	return camera.CFrame * CFrame.new(offset.X, offset.Y + VIEWMODEL_BASE_HEIGHT, offset.Z)
+end
+
+local function clearViewModelTarget()
+	Render.viewModelTarget = nil
+	Render.viewModelModel = nil
+	Render.viewModelCharacter = nil
+end
+
+local function followViewModelParts(character, tool, delta)
+	if not character then
+		return
+	end
+	local seen = {}
+	for _, name in ipairs(VIEWMODEL_ARM_PARTS) do
+		local part = character:FindFirstChild(name, true)
+		if part and part:IsA("BasePart") and not seen[part] then
+			seen[part] = true
+			part.CFrame = delta * part.CFrame
+		end
+	end
+	if tool then
+		for _, item in ipairs(tool:GetDescendants()) do
+			if item:IsA("BasePart") and not seen[item] then
+				seen[item] = true
+				item.CFrame = delta * item.CFrame
+			end
+		end
+	end
+end
+
+local function fixFirstPersonViewModel(camera)
+	if not camera then
+		return
+	end
+	local focus = camera.Focus
+	if not focus then
+		return
+	end
+	local position = camera.CFrame.Position
+	local focusPosition = focus.Position
+	local dx = position.X - focusPosition.X
+	local dy = position.Y - focusPosition.Y
+	local dz = position.Z - focusPosition.Z
+	if dx * dx + dy * dy + dz * dz >= VIEWMODEL_NEAR_DISTANCE * VIEWMODEL_NEAR_DISTANCE then
+		clearViewModelTarget()
+		return
+	end
+	local model = viewModelForCamera(camera)
+	if not model then
+		clearViewModelTarget()
+		return
+	end
+	local character = player.Character
+	local tool = equippedTool()
+	local target = viewModelTarget(camera, tool)
+	pcall(function()
+		model:PivotTo(target)
+	end)
+	if Render.viewModelTarget
+		and Render.viewModelModel == model
+		and Render.viewModelCharacter == character then
+		local ok, delta = pcall(function()
+			return target * Render.viewModelTarget:Inverse()
+		end)
+		if ok and delta then
+			pcall(followViewModelParts, character, tool, delta)
+		end
+	end
+	Render.viewModelTarget = target
+	Render.viewModelModel = model
+	Render.viewModelCharacter = character
+end
+
+local function boreDirection(camera)
+	local look = Render.boreFlat or camera.CFrame.LookVector
+	local flat = flatLook(look) or Vector3.new(0, 0, -1)
+	local right = Vector3.new(-flat.Z, 0, flat.X)
+	local direction = Settings.boreDirection
+	if direction == "Down" then
+		return Vector3.new(0, -1, 0)
+	elseif direction == "Up" then
+		return Vector3.new(0, 1, 0)
+	elseif direction == "Forward" then
+		return flat
+	elseif direction == "Left" then
+		return -right
+	elseif direction == "Right" then
+		return right
+	end
+	return Vector3.new(0, -1, 0)
+end
+
+local function restoreScope()
+	for _, entry in ipairs(Render.scopeHidden) do
+		pcall(function()
+			entry.object.Visible = entry.visible
+		end)
+	end
+	table.clear(Render.scopeHidden)
+end
+
+local function gunScopeActive()
+	if not Aim.active() then
+		return false
+	end
+	local tool = equippedTool()
+	return tool ~= nil and toolKind(tool) == "gun"
+end
+
+local function tickCleanScope()
+	local wants = Settings.cleanScope and gunScopeActive()
+	if wants then
+		if now() >= Render.nextScopeScan then
+			Render.nextScopeScan = now() + 2
+			local guiParent = player:FindFirstChildOfClass("PlayerGui")
+			if guiParent then
+				for _, descendant in ipairs(guiParent:GetDescendants()) do
+					if not Render.ownGui or not descendant:IsDescendantOf(Render.ownGui) then
+						if descendant:IsA("GuiObject") and descendant.Visible then
+							local name = string.lower(descendant.Name)
+							if string.find(name, "scope") or string.find(name, "sniper") or string.find(name, "crosshair") or string.find(name, "reticle") then
+								Render.scopeHidden[#Render.scopeHidden + 1] = { object = descendant, visible = true }
+								descendant.Visible = false
+							end
+						end
+					end
+				end
+			end
+		end
+	elseif #Render.scopeHidden > 0 then
+		restoreScope()
+	end
+end
+
+function Render.step(dt)
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+
+	if Settings.bore and humanoid and root then
+		if not Render.boreActive then
+			Render.boreActive = true
+			Render.boreFlat = flatLook(camera.CFrame.LookVector)
+		end
+		local direction = boreDirection(camera)
+		local up = math.abs(direction.Y) > 0.99 and Vector3.new(0, 0, -1) or Vector3.new(0, 1, 0)
+		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + direction, up)
+		alignRootToCamera(camera, root)
+		if direction.Y ~= 0 then
+			if not Render.boreVelocity or Render.boreVelocity.Parent ~= root then
+				local velocity = Instance.new("BodyVelocity")
+				velocity.Name = "TWBore"
+				velocity.MaxForce = Vector3.new(100000, 100000, 100000)
+				velocity.Velocity = Vector3.zero
+				velocity.Parent = root
+				Render.boreVelocity = velocity
+			end
+			Render.boreVelocity.Velocity = direction * 26
+		else
+			if Render.boreVelocity then
+				Render.boreVelocity:Destroy()
+				Render.boreVelocity = nil
+			end
+			humanoid:Move(direction, false)
+		end
+	else
+		Render.boreActive = false
+		Render.boreFlat = nil
+		if Render.boreVelocity then
+			Render.boreVelocity:Destroy()
+			Render.boreVelocity = nil
+		end
+	end
+
+	local aiming = Settings.aimbot and Aim.active() and Aim.target ~= nil and Aim.part ~= nil
+	if aiming then
+		local goal = CFrame.lookAt(camera.CFrame.Position, Aim.part.Position)
+		local alpha = clamp(dt * (2 + (1 - Settings.smooth) * 28), 0, 1)
+		camera.CFrame = camera.CFrame:Lerp(goal, alpha)
+		alignRootToCamera(camera, root)
+		if humanoid then
+			if Render.autoRotate == nil then
+				Render.autoRotate = humanoid.AutoRotate
+			end
+			if humanoid.AutoRotate then
+				humanoid.AutoRotate = false
+			end
+		end
+	elseif Render.autoRotate ~= nil then
+		if humanoid then
+			humanoid.AutoRotate = Render.autoRotate
+		end
+		Render.autoRotate = nil
+	end
+
+	local scoped = Settings.scopeZoom and gunScopeActive()
+	if scoped then
+		if not Render.baseFov then
+			Render.baseFov = camera.FieldOfView
+		end
+		camera.FieldOfView = camera.FieldOfView + (Settings.zoomFov - camera.FieldOfView) * clamp(dt * 14, 0, 1)
+		Render.scoped = true
+	elseif Render.scoped then
+		if Render.baseFov then
+			camera.FieldOfView = Render.baseFov
+		end
+		Render.scoped = false
+		Render.baseFov = nil
+	end
+
+	tickCleanScope()
+end
+
+function Render.reset()
+	if Render.autoRotate ~= nil then
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			pcall(function()
+				humanoid.AutoRotate = Render.autoRotate
+			end)
+		end
+		Render.autoRotate = nil
+	end
+	Render.boreActive = false
+	Render.boreFlat = nil
+	if Render.boreVelocity then
+		pcall(function()
+			Render.boreVelocity:Destroy()
+		end)
+		Render.boreVelocity = nil
+	end
+	restoreScope()
+	local camera = Workspace.CurrentCamera
+	if camera and Render.baseFov then
+		camera.FieldOfView = Render.baseFov
+	end
+	Render.scoped = false
+	Render.baseFov = nil
+	clearViewModelTarget()
+end
+
+-- FOV circle
+
+local Drawings = { circle = nil, dot = nil, ok = false }
+
+pcall(function()
+	if Drawing and Drawing.new then
+		Drawings.circle = Drawing.new("Circle")
+		Drawings.dot = Drawing.new("Circle")
+		for _, item in ipairs({ Drawings.circle, Drawings.dot }) do
+			item.Visible = false
+			item.Filled = false
+			item.Thickness = 2
+			item.Transparency = 1
+			pcall(function()
+				item.ZIndex = 5
+			end)
+		end
+		Drawings.dot.Filled = true
+		Drawings.dot.Radius = 2.5
+		Drawings.ok = true
+	end
+end)
+
+-- ESP
+
+local Esp = { slots = {}, ok = Drawing ~= nil and Drawing.new ~= nil }
+
+local ESP_HEALTH_GOOD = HIGHLIGHT_COLORS[3].color
+local ESP_HEALTH_LOW = HIGHLIGHT_COLORS[1].color
+local ESP_OUTLINE = HIGHLIGHT_COLORS[5].color
+local ESP_BAR_BACK = HIGHLIGHT_COLORS[5].color
+local ESP_BAR_WIDTH = 3
+local ESP_BAR_GAP = 4
+local ESP_FALLBACK_HEIGHT = 2.5
+local ESP_FALLBACK_HEAD = 1
+local ESP_FALLBACK_WIDTH = 0.55
+local ESP_TEXT_WIDTH = 200
+local ESP_TEXT_HEIGHT = 16
+
+local function newDrawing(kinds)
+	if not (Drawing and Drawing.new) then
+		return nil
+	end
+	for _, kind in ipairs(kinds) do
+		local ok, item = pcall(Drawing.new, kind)
+		if ok and item then
+			return item
+		end
+	end
+	return nil
+end
+
+local function drawingSet(item, property, value)
+	pcall(function()
+		item[property] = value
+	end)
+end
+
+local function createEspSlot()
+	local box = newDrawing({ "Square", "Rectangle" })
+	local healthBack = newDrawing({ "Square", "Rectangle" })
+	local healthFill = newDrawing({ "Square", "Rectangle" })
+	local name = newDrawing({ "Text" })
+	local distance = newDrawing({ "Text" })
+	local tracer = newDrawing({ "Line" })
+	if not (box and healthBack and healthFill and name and distance and tracer) then
+		for _, item in ipairs({ box, healthBack, healthFill, name, distance, tracer }) do
+			if item then
+				pcall(function()
+					item:Remove()
+				end)
+			end
+		end
+		return nil
+	end
+	local slot = {
+		box = box,
+		healthBack = healthBack,
+		healthFill = healthFill,
+		name = name,
+		distance = distance,
+		tracer = tracer,
+	}
+	for _, item in pairs(slot) do
+		drawingSet(item, "Visible", false)
+	end
+	Esp.ok = true
+	return slot
+end
+
+local function espSlot(index)
+	local slot = Esp.slots[index]
+	if slot == nil then
+		slot = createEspSlot() or false
+		Esp.slots[index] = slot
+	end
+	return slot or nil
+end
+
+local function hideEspSlot(slot)
+	if not slot then
+		return
+	end
+	for _, item in pairs(slot) do
+		drawingSet(item, "Visible", false)
+	end
+end
+
+local function espRectFromBoundingBox(character, camera)
+	local ok, modelCf, modelSize = pcall(function()
+		return character:GetBoundingBox()
+	end)
+	if not ok or typeof(modelCf) ~= "CFrame" or typeof(modelSize) ~= "Vector3" then
+		return nil
+	end
+	local half = modelSize * 0.5
+	local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, sy in ipairs({ -1, 1 }) do
+			for _, sz in ipairs({ -1, 1 }) do
+				local point = modelCf * Vector3.new(half.X * sx, half.Y * sy, half.Z * sz)
+				local screen = camera:WorldToViewportPoint(point)
+				if screen.Z <= 0 then
+					return nil
+				end
+				minX = math.min(minX, screen.X)
+				minY = math.min(minY, screen.Y)
+				maxX = math.max(maxX, screen.X)
+				maxY = math.max(maxY, screen.Y)
+			end
+		end
+	end
+	return minX, minY, maxX, maxY
+end
+
+local function espRectFallback(character, camera)
+	local root = character:FindFirstChild("HumanoidRootPart") or character:FindFirstChildWhichIsA("BasePart")
+	if not root then
+		return nil
+	end
+	local head = character:FindFirstChild("Head")
+	local topPosition
+	if head and head:IsA("BasePart") then
+		topPosition = head.Position + Vector3.new(0, ESP_FALLBACK_HEAD, 0)
+	else
+		topPosition = root.Position + Vector3.new(0, ESP_FALLBACK_HEIGHT, 0)
+	end
+	local bottomPosition = root.Position - Vector3.new(0, ESP_FALLBACK_HEIGHT, 0)
+	local topScreen = camera:WorldToViewportPoint(topPosition)
+	local bottomScreen = camera:WorldToViewportPoint(bottomPosition)
+	if topScreen.Z <= 0 or bottomScreen.Z <= 0 then
+		return nil
+	end
+	local height = math.abs(bottomScreen.Y - topScreen.Y)
+	if height < 1 then
+		return nil
+	end
+	local width = height * ESP_FALLBACK_WIDTH
+	local centerX = (topScreen.X + bottomScreen.X) * 0.5
+	local topY = math.min(topScreen.Y, bottomScreen.Y)
+	return centerX - width * 0.5, topY, centerX + width * 0.5, topY + height
+end
+
+local function espRect(character, camera)
+	local minX, minY, maxX, maxY = espRectFromBoundingBox(character, camera)
+	if minX then
+		return minX, minY, maxX, maxY
+	end
+	return espRectFallback(character, camera)
+end
+
+local function updateEspSlot(slot, label, humanoid, camera, distance, minX, minY, maxX, maxY)
+	local viewport = camera.ViewportSize
+	local width = math.max(maxX - minX, 1)
+	local height = math.max(maxY - minY, 1)
+	local centerX = (minX + maxX) * 0.5
+	local maxHealth = math.max(tonumber(humanoid.MaxHealth) or 100, 1)
+	local ratio = clamp((tonumber(humanoid.Health) or 0) / maxHealth, 0, 1)
+	local healthColor = ratio > 0.5 and ESP_HEALTH_GOOD or ESP_HEALTH_LOW
+	local barX = minX - ESP_BAR_GAP - ESP_BAR_WIDTH
+	local fillHeight = height * ratio
+
+	drawingSet(slot.box, "Visible", Settings.espBox)
+	drawingSet(slot.box, "Position", Vector2.new(minX, minY))
+	drawingSet(slot.box, "Size", Vector2.new(width, height))
+	drawingSet(slot.box, "Color", espColor)
+	drawingSet(slot.box, "Thickness", 1)
+	drawingSet(slot.box, "Transparency", 1)
+	drawingSet(slot.box, "Filled", false)
+
+	drawingSet(slot.tracer, "Visible", Settings.espTracer)
+	drawingSet(slot.tracer, "From", Vector2.new(viewport.X * 0.5, viewport.Y))
+	drawingSet(slot.tracer, "To", Vector2.new(centerX, maxY))
+	drawingSet(slot.tracer, "Color", espColor)
+	drawingSet(slot.tracer, "Thickness", 1)
+	drawingSet(slot.tracer, "Transparency", 1)
+
+	drawingSet(slot.healthBack, "Visible", Settings.espHealth)
+	drawingSet(slot.healthBack, "Position", Vector2.new(barX, minY))
+	drawingSet(slot.healthBack, "Size", Vector2.new(ESP_BAR_WIDTH, height))
+	drawingSet(slot.healthBack, "Color", ESP_BAR_BACK)
+	drawingSet(slot.healthBack, "Filled", true)
+	drawingSet(slot.healthBack, "Transparency", 0.35)
+
+	drawingSet(slot.healthFill, "Visible", Settings.espHealth)
+	drawingSet(slot.healthFill, "Position", Vector2.new(barX, maxY - fillHeight))
+	drawingSet(slot.healthFill, "Size", Vector2.new(ESP_BAR_WIDTH, fillHeight))
+	drawingSet(slot.healthFill, "Color", healthColor)
+	drawingSet(slot.healthFill, "Filled", true)
+	drawingSet(slot.healthFill, "Transparency", 1)
+
+	drawingSet(slot.name, "Visible", Settings.espName)
+	drawingSet(slot.name, "Text", label)
+	drawingSet(slot.name, "Size", Vector2.new(ESP_TEXT_WIDTH, ESP_TEXT_HEIGHT))
+	drawingSet(slot.name, "Center", true)
+	drawingSet(slot.name, "Position", Vector2.new(centerX, minY - ESP_TEXT_HEIGHT))
+	drawingSet(slot.name, "Color", espColor)
+	drawingSet(slot.name, "Outline", true)
+	drawingSet(slot.name, "OutlineColor", ESP_OUTLINE)
+	drawingSet(slot.name, "Transparency", 1)
+
+	drawingSet(slot.distance, "Visible", Settings.espDistance)
+	drawingSet(slot.distance, "Text", string.format("%d studs", math.floor(distance + 0.5)))
+	drawingSet(slot.distance, "Size", Vector2.new(ESP_TEXT_WIDTH, ESP_TEXT_HEIGHT))
+	drawingSet(slot.distance, "Center", true)
+	drawingSet(slot.distance, "Position", Vector2.new(centerX, maxY + 4))
+	drawingSet(slot.distance, "Color", espColor)
+	drawingSet(slot.distance, "Outline", true)
+	drawingSet(slot.distance, "OutlineColor", ESP_OUTLINE)
+	drawingSet(slot.distance, "Transparency", 1)
+end
+
+local function tickEsp(camera)
+	local used = 0
+	if Esp.ok and Settings.esp then
+		local viewport = camera.ViewportSize
+		local camPos = camera.CFrame.Position
+		for _, info in ipairs(Targets.list) do
+			local character = info.character
+			if character and character.Parent and info.humanoid and info.humanoid.Health > 0 and info.owner ~= player then
+				if not Settings.espTeamCheck or info.enemy then
+					local root = info.root
+					local position = root and root.Position
+					if position then
+						local distance = (position - camPos).Magnitude
+						if distance <= Settings.espMaxDistance then
+							local minX, minY, maxX, maxY = espRect(character, camera)
+							if minX and maxX >= 0 and maxY >= 0 and minX <= viewport.X and minY <= viewport.Y then
+								used += 1
+								local slot = espSlot(used)
+								if slot then
+									updateEspSlot(slot, info.label, info.humanoid, camera, distance, minX, minY, maxX, maxY)
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	for index = used + 1, #Esp.slots do
+		local slot = Esp.slots[index]
+		if slot then
+			hideEspSlot(slot)
+		end
+	end
+end
+
+function Esp.clear()
+	for _, slot in pairs(Esp.slots) do
+		if slot then
+			pcall(function()
+				slot.box:Remove()
+				slot.healthBack:Remove()
+				slot.healthFill:Remove()
+				slot.name:Remove()
+				slot.distance:Remove()
+				slot.tracer:Remove()
+			end)
+		end
+	end
+	table.clear(Esp.slots)
+	Esp.ok = false
+end
+
+local function tickDrawings()
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	tickEsp(camera)
+	if not Drawings.ok then
+		return
+	end
+	local viewport = camera.ViewportSize
+	local center = Vector2.new(viewport.X * 0.5, viewport.Y * 0.5)
+	local visible, radius = false, 0
+	if Settings.silentAim then
+		visible = true
+		radius = fovRadius(Settings.silentFov)
+	elseif Settings.aimbot then
+		visible = true
+		radius = fovRadius(Settings.aimbotFov)
+	end
+	pcall(function()
+		Drawings.circle.Visible = visible
+		Drawings.circle.Position = center
+		Drawings.circle.Radius = radius
+		Drawings.circle.Color = highlightColor
+		Drawings.dot.Visible = true
+		Drawings.dot.Position = center
+		Drawings.dot.Color = highlightColor
+	end)
+end
+
+local function clearDrawings()
+	Esp.clear()
+	if not Drawings.ok then
+		return
+	end
+	pcall(function()
+		Drawings.circle:Remove()
+		Drawings.dot:Remove()
+	end)
+	Drawings.ok = false
+end
+
+-- UI
+
+local AETOS_URL = "https://aetosai.app/"
+local PROMO_SECONDS = 10
+local PROMO_ORANGE = Color3.fromRGB(255, 122, 47)
+local PROMO_BLUE = Color3.fromRGB(92, 160, 255)
+
+local DARK_THEME = {
+	TextColor = Color3.fromHex("#E8EEF9"),
+	Background = Color3.fromHex("#0D111A"),
+	Topbar = Color3.fromHex("#121826"),
+	Shadow = Color3.fromHex("#000000"),
+	NotificationBackground = Color3.fromHex("#141B2B"),
+	NotificationActionsBackground = Color3.fromHex("#1E2A42"),
+	TabBackground = Color3.fromHex("#161F30"),
+	TabStroke = Color3.fromHex("#2A3650"),
+	TabBackgroundSelected = Color3.fromHex("#FF7A2F"),
+	TabTextColor = Color3.fromHex("#C7D2E6"),
+	SelectedTabTextColor = Color3.fromHex("#0B0F17"),
+	ElementBackground = Color3.fromHex("#151D2C"),
+	ElementBackgroundHover = Color3.fromHex("#1C273B"),
+	SecondaryElementBackground = Color3.fromHex("#1F2B42"),
+	ElementStroke = Color3.fromHex("#2B3852"),
+	SecondaryElementStroke = Color3.fromHex("#313F5C"),
+	SliderBackground = Color3.fromHex("#1F2B42"),
+	SliderProgress = Color3.fromHex("#FF7A2F"),
+	SliderStroke = Color3.fromHex("#3A4A6A"),
+	ToggleBackground = Color3.fromHex("#1F2B42"),
+	ToggleEnabled = Color3.fromHex("#FF7A2F"),
+	ToggleDisabled = Color3.fromHex("#273349"),
+	ToggleEnabledStroke = Color3.fromHex("#FF9A5C"),
+	ToggleDisabledStroke = Color3.fromHex("#3A4A6A"),
+	ToggleEnabledOuterStroke = Color3.fromHex("#0D111A"),
+	ToggleDisabledOuterStroke = Color3.fromHex("#2B3852"),
+	DropdownSelected = Color3.fromHex("#2A3A58"),
+	DropdownUnselected = Color3.fromHex("#151D2C"),
+	InputBackground = Color3.fromHex("#111827"),
+	InputStroke = Color3.fromHex("#334260"),
+	PlaceholderColor = Color3.fromHex("#7F8BA3"),
+}
+
+local Ui = {
+	rayfield = nil,
+	window = nil,
+	nextStatus = 0,
+	targetLabel = nil,
+	lastTargetText = nil,
+	tracked = {},
+	promo = nil,
+	promoConnection = nil,
+}
+
+local unload
+local rayfieldBind = nil
+
+local function toast(message)
+	local rayfield = Ui.rayfield
+	if not rayfield then
+		return
+	end
+	pcall(function()
+		rayfield:Notify({ Title = "Tunnel War Exploits", Content = message, Duration = 3 })
+	end)
+end
+
+local function openAetosLink(hint)
+	local opened = false
+	local okGui, guiService = pcall(function()
+		return game:GetService("GuiService")
+	end)
+	if okGui and guiService then
+		local okMethod, openBrowser = pcall(function()
+			return guiService.OpenBrowserWindow
+		end)
+		if okMethod and typeof(openBrowser) == "function" then
+			opened = pcall(function()
+				guiService:OpenBrowserWindow(AETOS_URL)
+			end)
+		end
+	end
+	if not opened then
+		local okEnv, env = pcall(getgenv)
+		local envTable = okEnv and type(env) == "table" and env or nil
+		for _, name in ipairs({ "open_url", "openurl", "openUrl" }) do
+			local fn = nil
+			if envTable then
+				fn = rawget(envTable, name)
+			end
+			if type(fn) ~= "function" and typeof(getfenv) == "function" then
+				local okFenv, fenv = pcall(getfenv)
+				if okFenv and type(fenv) == "table" then
+					fn = rawget(fenv, name)
+				end
+			end
+			if type(fn) == "function" then
+				opened = pcall(fn, AETOS_URL)
+				if opened then
+					break
+				end
+			end
+		end
+	end
+	local copied = false
+	if typeof(setclipboard) == "function" then
+		copied = pcall(setclipboard, AETOS_URL)
+	end
+	if hint then
+		if opened then
+			hint.Text = "Opened in your browser - aetosai.app"
+		elseif copied then
+			hint.Text = "Link copied - paste it into your browser"
+		else
+			hint.Text = "Visit https://aetosai.app/"
+		end
+	end
+end
+
+local function tidyRayfieldTabs()
+	local roots = {}
+	local okHui, hui = pcall(function()
+		return gethui and gethui() or nil
+	end)
+	if okHui and hui then
+		roots[#roots + 1] = hui
+	end
+	local okCore, coreGui = pcall(function()
+		return game:GetService("CoreGui")
+	end)
+	if okCore and coreGui then
+		roots[#roots + 1] = coreGui
+		local okRobloxGui, robloxGui = pcall(function()
+			return coreGui:FindFirstChild("RobloxGui")
+		end)
+		if okRobloxGui and robloxGui then
+			roots[#roots + 1] = robloxGui
+		end
+	end
+	for _, root in ipairs(roots) do
+		local okGui, gui = pcall(function()
+			return root:FindFirstChild("Rayfield")
+		end)
+		if okGui and gui then
+			local okTabs, tabs = pcall(function()
+				local main = gui:FindFirstChild("Main")
+				return main and main:FindFirstChild("TabList")
+			end)
+			if okTabs and tabs then
+				local okTab, settingsTab = pcall(function()
+					return tabs:FindFirstChild("Rayfield Settings")
+				end)
+				if okTab and settingsTab then
+					pcall(function()
+						settingsTab.Visible = false
+					end)
+				end
+			end
+		end
+	end
+end
+
+local function showPromo(onContinue)
+	local localPlayer = player
+	if not localPlayer then
+		onContinue()
+		return
+	end
+	local parent = localPlayer:FindFirstChild("PlayerGui")
+	if not parent then
+		onContinue()
+		return
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "TunnelWarPromo"
+	gui.DisplayOrder = 10000
+	gui.IgnoreGuiInset = true
+	gui.ResetOnSpawn = false
+	gui.Parent = parent
+	Ui.promo = gui
+
+	local backdrop = Instance.new("Frame")
+	backdrop.Name = "Backdrop"
+	backdrop.Size = UDim2.fromScale(1, 1)
+	backdrop.BackgroundColor3 = Color3.fromRGB(5, 7, 12)
+	backdrop.BackgroundTransparency = 1
+	backdrop.BorderSizePixel = 0
+	backdrop.Parent = gui
+
+	local card = Instance.new("Frame")
+	card.Name = "Card"
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.5)
+	card.Size = UDim2.fromOffset(560, 344)
+	card.BackgroundColor3 = Color3.fromRGB(13, 17, 26)
+	card.BorderSizePixel = 0
+	card.Parent = backdrop
+
+	local cardCorner = Instance.new("UICorner")
+	cardCorner.CornerRadius = UDim.new(0, 18)
+	cardCorner.Parent = card
+
+	local cardStroke = Instance.new("UIStroke")
+	cardStroke.Color = PROMO_ORANGE
+	cardStroke.Thickness = 1.5
+	cardStroke.Transparency = 0.35
+	cardStroke.Parent = card
+
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, 24)
+	padding.PaddingBottom = UDim.new(0, 24)
+	padding.PaddingLeft = UDim.new(0, 28)
+	padding.PaddingRight = UDim.new(0, 28)
+	padding.Parent = card
+
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Vertical
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Padding = UDim.new(0, 8)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = card
+
+	local function addLabel(name, text, width, height, textSize, bold, color, order)
+		local label = Instance.new("TextLabel")
+		label.Name = name
+		label.LayoutOrder = order
+		label.Size = UDim2.fromOffset(width, height)
+		label.BackgroundTransparency = 1
+		label.Font = bold and Enum.Font.GothamBold or Enum.Font.Gotham
+		label.Text = text
+		label.TextSize = textSize
+		label.TextColor3 = color or Color3.fromRGB(232, 238, 249)
+		label.TextWrapped = true
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		label.TextYAlignment = Enum.TextYAlignment.Center
+		label.Parent = card
+		return label
+	end
+
+	addLabel("Kicker", "TUNNEL WAR EXPLOITS", 480, 18, 14, true, PROMO_ORANGE, 1)
+	addLabel("MadeBy", "This exploit was made by Aetos AI.", 500, 34, 25, true, nil, 2)
+	addLabel("Tagline", "Make your own exploits today with this uncensored AI.", 500, 42, 16, false, Color3.fromRGB(184, 196, 218), 3)
+
+	local link = Instance.new("TextButton")
+	link.Name = "AetosLink"
+	link.LayoutOrder = 4
+	link.Size = UDim2.fromOffset(480, 28)
+	link.BackgroundTransparency = 1
+	link.AutoButtonColor = false
+	link.Font = Enum.Font.GothamBold
+	link.Text = AETOS_URL
+	link.TextSize = 18
+	link.TextColor3 = PROMO_BLUE
+	link.Parent = card
+
+	local hint = addLabel("LinkHint", "Click the link to open it in your browser.", 500, 16, 13, false, Color3.fromRGB(127, 139, 163), 5)
+
+	link.Activated:Connect(function()
+		pcall(openAetosLink, hint)
+	end)
+
+	local spacer = Instance.new("Frame")
+	spacer.Name = "Spacer"
+	spacer.LayoutOrder = 6
+	spacer.Size = UDim2.fromOffset(1, 4)
+	spacer.BackgroundTransparency = 1
+	spacer.Parent = card
+
+	local track = Instance.new("Frame")
+	track.Name = "ProgressTrack"
+	track.LayoutOrder = 7
+	track.Size = UDim2.fromOffset(460, 10)
+	track.BackgroundColor3 = Color3.fromRGB(34, 45, 66)
+	track.BorderSizePixel = 0
+	track.Parent = card
+	local trackCorner = Instance.new("UICorner")
+	trackCorner.CornerRadius = UDim.new(1, 0)
+	trackCorner.Parent = track
+
+	local fill = Instance.new("Frame")
+	fill.Name = "ProgressFill"
+	fill.Size = UDim2.new(0, 0, 1, 0)
+	fill.BackgroundColor3 = PROMO_ORANGE
+	fill.BorderSizePixel = 0
+	fill.Parent = track
+	local fillCorner = Instance.new("UICorner")
+	fillCorner.CornerRadius = UDim.new(1, 0)
+	fillCorner.Parent = fill
+
+	local status = addLabel("PromoStatus", "Continue in " .. tostring(PROMO_SECONDS) .. "s", 500, 18, 14, false, Color3.fromRGB(184, 196, 218), 8)
+
+	local button = Instance.new("TextButton")
+	button.Name = "ContinueButton"
+	button.LayoutOrder = 9
+	button.Size = UDim2.fromOffset(210, 44)
+	button.BackgroundColor3 = Color3.fromRGB(42, 51, 69)
+	button.BorderSizePixel = 0
+	button.AutoButtonColor = false
+	button.Active = false
+	button.Font = Enum.Font.GothamBold
+	button.Text = "Continue"
+	button.TextSize = 17
+	button.TextColor3 = Color3.fromRGB(135, 148, 170)
+	button.Parent = card
+	local buttonCorner = Instance.new("UICorner")
+	buttonCorner.CornerRadius = UDim.new(0, 10)
+	buttonCorner.Parent = button
+
+	TweenService:Create(backdrop, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { BackgroundTransparency = 0.25 }):Play()
+
+	local startedAt = os.clock()
+	local ready = false
+	local closing = false
+	local function stop()
+		if Ui.promoConnection then
+			pcall(function()
+				Ui.promoConnection:Disconnect()
+			end)
+			Ui.promoConnection = nil
+		end
+	end
+	local function finish(alpha)
+		if ready then
+			return
+		end
+		ready = true
+		fill.Size = UDim2.new(alpha, 0, 1, 0)
+		status.Text = "Ready - click Continue"
+		button.Active = true
+		button.AutoButtonColor = true
+		button.BackgroundColor3 = PROMO_ORANGE
+		button.TextColor3 = Color3.fromRGB(13, 17, 26)
+		stop()
+	end
+	Ui.promoConnection = RunService.RenderStepped:Connect(function()
+		if closing then
+			return
+		end
+		local elapsed = os.clock() - startedAt
+		if elapsed >= PROMO_SECONDS then
+			finish(1)
+			return
+		end
+		local alpha = math.clamp(elapsed / PROMO_SECONDS, 0, 1)
+		fill.Size = UDim2.new(alpha, 0, 1, 0)
+		status.Text = "Continue in " .. tostring(math.max(1, math.ceil(PROMO_SECONDS - elapsed))) .. "s"
+	end)
+	button.Activated:Connect(function()
+		if not ready or closing then
+			return
+		end
+		closing = true
+		stop()
+		pcall(function()
+			TweenService:Create(backdrop, TweenInfo.new(0.25, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
+		end)
+		task.delay(0.25, function()
+			if Ui.promo == gui then
+				Ui.promo = nil
+			end
+			pcall(function()
+				gui:Destroy()
+			end)
+			onContinue()
+		end)
+	end)
+end
+
+local function buildUi()
+	local ok, loaded = pcall(function()
+		if typeof(loadstring) ~= "function" then
+			error("loadstring is not available in this executor")
+		end
+		local source = fetchRayfieldSource()
+		if not source then
+			error("could not download Rayfield from GitHub")
+		end
+		local chunk = loadstring(source)
+		if not chunk then
+			error("the download of Rayfield did not compile")
+		end
+		return chunk()
+	end)
+	if not ok or typeof(loaded) ~= "table" then
+		warn("Tunnel War: Rayfield failed to load (" .. tostring(loaded) .. ")")
+		return
+	end
+	local rayfield = loaded
+	Ui.rayfield = rayfield
+	rayfieldBind = Settings.bind
+
+	local window = rayfield:CreateWindow({
+		Name = "Tunnel War Exploits",
+		LoadingTitle = "Tunnel War Exploits",
+		LoadingSubtitle = "Made by Aetos AI - Make your own exploits today!",
+		Theme = DARK_THEME,
+		ToggleUIKeybind = Settings.bind,
+		ConfigurationSaving = { Enabled = false },
+		Discord = { Enabled = false },
+		KeySystem = false,
+		DisableBuildWarnings = true,
+		DisableRayfieldPrompts = true,
+	})
+	Ui.window = window
+	if not window then
+		return
+	end
+	tidyRayfieldTabs()
+
+	local function addToggle(tab, name, key)
+		tab:CreateToggle({
+			Name = name,
+			Flag = "tw_" .. key,
+			CurrentValue = Settings[key] == true,
+			Callback = function(value)
+				Settings[key] = value
+				if key == "fullAuto" and value == false then
+					releaseFullAuto(true)
+				end
+				saveSettings()
+			end,
+		})
+		Ui.tracked[#Ui.tracked + 1] = { flag = "tw_" .. key, key = key }
+	end
+
+	local function addSlider(tab, name, key, minValue, maxValue, step, suffix)
+		tab:CreateSlider({
+			Name = name,
+			Flag = "tw_" .. key,
+			Range = { minValue, maxValue },
+			Increment = step,
+			Suffix = suffix,
+			CurrentValue = Settings[key],
+			Callback = function(value)
+				Settings[key] = value
+				saveSettings()
+			end,
+		})
+	end
+
+	local function addDropdown(tab, name, key, options, onChange)
+		tab:CreateDropdown({
+			Name = name,
+			Flag = "tw_" .. key,
+			Options = options,
+			CurrentOption = { tostring(Settings[key]) },
+			Callback = function(selected)
+				local value = type(selected) == "table" and selected[1] or selected
+				if value == nil then
+					return
+				end
+				Settings[key] = value
+				saveSettings()
+				if onChange then
+					onChange(value)
+				end
+			end,
+		})
+	end
+
+	local function addKeybind(tab, name, key, onChange)
+		tab:CreateKeybind({
+			Name = name,
+			Flag = "tw_" .. key,
+			CurrentKeybind = Settings[key].Name,
+			HoldToInteract = false,
+			CallOnChange = true,
+			Callback = function(keyName)
+				local okKey, code = pcall(function()
+					return Enum.KeyCode[keyName]
+				end)
+				if not okKey or not code then
+					return
+				end
+				Settings[key] = code
+				saveSettings()
+				if onChange then
+					onChange(code)
+				end
+			end,
+		})
+	end
+
+	local aimTab = window:CreateTab("Aim", 0)
+	local targetLabel = aimTab:CreateParagraph({ Title = "Target", Content = "No target in view" })
+	Ui.targetLabel = targetLabel
+
+	aimTab:CreateSection("Silent aim")
+	addToggle(aimTab, "Silent aim", "silentAim")
+	addDropdown(aimTab, "Aim part", "silentPart", AIM_PARTS)
+	addSlider(aimTab, "FOV", "silentFov", 5, 180, 1, "deg")
+	addSlider(aimTab, "Hit chance", "hitChance", 0, 100, 1, "%")
+	addToggle(aimTab, "Wall check", "wallCheck")
+	addToggle(aimTab, "Skip spawn shield", "skipShield")
+	addToggle(aimTab, "Highlight target", "highlight")
+	aimTab:CreateColorPicker({
+		Name = "Highlight colour",
+		Flag = "tw_highlightColor",
+		Color = highlightColor,
+		Callback = function(color)
+			highlightColor = color
+			if Aim.target and Settings.highlight then
+				setHighlight(Aim.target)
+			end
+		end,
+	})
+	aimTab:CreateParagraph({
+		Title = "Detectable: silent aim",
+		Content = "Low risk. Works as soon as the toggle is on, no aim key needed. The server sees a normal shot aimed at your target; a strict aim-angle check or a watching player can tell. Keep Hit chance under 100% to look human.",
+	})
+
+	aimTab:CreateSection("Aimbot")
+	addToggle(aimTab, "Aimbot", "aimbot")
+	addDropdown(aimTab, "Activation", "aimMode", { "Hold", "Toggle" }, function()
+		Aim.latched = false
+	end)
+	addDropdown(aimTab, "Aim part", "aimPart", AIM_PARTS)
+	addSlider(aimTab, "FOV", "aimbotFov", 5, 180, 1, "deg")
+	addToggle(aimTab, "Wall check", "aimbotWallCheck")
+	addSlider(aimTab, "Smoothing", "smooth", 0, 0.95, 0.05, "")
+	aimTab:CreateParagraph({
+		Title = "Detectable: aimbot",
+		Content = "Medium risk. Moves your camera and turns your character, so other players can see it. Smoothing above 0.35 looks more natural.",
+	})
+
+	aimTab:CreateSection("Triggerbot")
+	addToggle(aimTab, "Triggerbot", "triggerbot")
+	addToggle(aimTab, "Use silent aim target", "triggerUsesSilent")
+	addSlider(aimTab, "Crosshair radius", "triggerRadius", 2, 60, 1, "px")
+	aimTab:CreateParagraph({
+		Title = "Detectable: triggerbot",
+		Content = "Medium risk. Fires the moment a target is in range, so very fast or perfectly timed shots can look suspicious. Works without the aim key.",
+	})
+
+	local espTab = window:CreateTab("ESP", 0)
+	espTab:CreateSection("ESP")
+	addToggle(espTab, "ESP", "esp")
+	addToggle(espTab, "Team check", "espTeamCheck")
+	addToggle(espTab, "Box", "espBox")
+	addToggle(espTab, "Health bar", "espHealth")
+	addToggle(espTab, "Name", "espName")
+	addToggle(espTab, "Distance", "espDistance")
+	addToggle(espTab, "Tracer", "espTracer")
+	addSlider(espTab, "Max distance", "espMaxDistance", 50, 2000, 25, " studs")
+	espTab:CreateColorPicker({
+		Name = "ESP colour",
+		Flag = "tw_espColor",
+		Color = espColor,
+		Callback = function(color)
+			espColor = color
+		end,
+	})
+	espTab:CreateParagraph({
+		Title = "Detectable: ESP",
+		Content = "Low risk. Draws only on your screen, so the server cannot see it; a player watching your screen can. Team check shows enemies only.",
+	})
+
+	local gunsTab = window:CreateTab("Guns", 0)
+	gunsTab:CreateSection("Guns")
+	addToggle(gunsTab, "No spread", "noSpread")
+	gunsTab:CreateParagraph({
+		Title = "Detectable: no spread",
+		Content = "Low risk. Moves each shot's target so the game's own spread lands where you aimed. A strict aim check can notice.",
+	})
+	addToggle(gunsTab, "Full auto", "fullAuto")
+	addToggle(gunsTab, "Auto reload", "autoReload")
+	addToggle(gunsTab, "Clean scope", "cleanScope")
+	addToggle(gunsTab, "Scope zoom", "scopeZoom")
+	addSlider(gunsTab, "Zoomed FOV", "zoomFov", 10, 90, 1, "deg")
+	gunsTab:CreateParagraph({
+		Title = "Detectable: guns",
+		Content = "Full auto and auto reload use the game's own limits. Clean scope and Scope zoom change only your screen, so the server cannot see them.",
+	})
+
+	local meleeTab = window:CreateTab("Melee", 0)
+	meleeTab:CreateSection("Knife")
+	addToggle(meleeTab, "Knife reach", "knifeReach")
+	meleeTab:CreateParagraph({
+		Title = "Detectable: knife reach",
+		Content = "Medium risk. Sends the hit for your locked target up to 10 studs away when the aim key is held. The server enforces that 10 stud limit.",
+	})
+	addToggle(meleeTab, "Knife aura", "knifeAura")
+	meleeTab:CreateParagraph({
+		Title = "Detectable: knife aura",
+		Content = "Medium risk. Swings every 0.62 s when an enemy is within 10 studs. The normal hit box reaches about 4.5 studs, so it can look suspicious.",
+	})
+	addToggle(meleeTab, "Knife throw aim", "knifeAim")
+	meleeTab:CreateSection("Grenade")
+	addToggle(meleeTab, "Grenade aimbot", "grenadeAim")
+	meleeTab:CreateParagraph({
+		Title = "Detectable: throws",
+		Content = "Medium risk. Knife throw aim moves the release point to your target. Grenade aimbot solves the throw arc (speed 83, lift 28). Hold the aim key while throwing.",
+	})
+
+	local tunnelsTab = window:CreateTab("Tunnels", 0)
+	tunnelsTab:CreateSection("Tunnels")
+	addToggle(tunnelsTab, "Auto dig", "autoDig")
+	addToggle(tunnelsTab, "Tunnel bore", "bore")
+	addDropdown(tunnelsTab, "Bore direction", "boreDirection", BORE_DIRECTIONS)
+	tunnelsTab:CreateParagraph({
+		Title = "Detectable: tunnels",
+		Content = "Auto dig repeats the shovel's own dig loop every 2 s while equipped, so low risk. Tunnel bore moves at 26 studs/s and turns your camera, so a speed check can notice.",
+	})
+
+	local optionsTab = window:CreateTab("Options", 0)
+	optionsTab:CreateSection("Keys")
+	addKeybind(optionsTab, "Aim key", "aimKey", function()
+		Aim.held = false
+		Aim.latched = false
+	end)
+	addKeybind(optionsTab, "Menu key", "bind")
+	optionsTab:CreateParagraph({
+		Title = "Keys",
+		Content = "The aim key covers aimbot, knife reach, knife throw aim and grenade aimbot. Silent aim, the trigger and knife aura work without it. A new Menu key works right away; the old one keeps working until you rerun the script.",
+	})
+	optionsTab:CreateSection("Script")
+	optionsTab:CreateButton({
+		Name = "Unload script",
+		Callback = function()
+			unload()
+		end,
+	})
+	optionsTab:CreateParagraph({
+		Title = "Unloading",
+		Content = "Puts the camera, hook, FOV circle and window back the way they were.",
+	})
+	optionsTab:CreateSection("About")
+	optionsTab:CreateParagraph({
+		Title = "Made by Aetos AI",
+		Content = "https://aetosai.app/",
+	})
+end
+
+local function syncUiSettings()
+	local rayfield = Ui.rayfield
+	local flags = rayfield and rayfield.Flags
+	if typeof(flags) ~= "table" then
+		return
+	end
+	for _, item in ipairs(Ui.tracked) do
+		local element = flags[item.flag]
+		if element then
+			local value = element.CurrentValue
+			if typeof(value) == "boolean" and Settings[item.key] ~= value then
+				Settings[item.key] = value
+				if item.key == "fullAuto" and value == false then
+					releaseFullAuto(true)
+				elseif item.key == "aimMode" then
+					Aim.latched = false
+				end
+				silentNote(string.format("ui sync %s=%s", tostring(item.key), tostring(value)))
+				saveSettings()
+			end
+		end
+	end
+end
+
+local function refreshStatus()
+	local label = Ui.targetLabel
+	if not label then
+		return
+	end
+	local text
+	if Aim.target and Aim.part then
+		local camera = Workspace.CurrentCamera
+		local distance = camera and math.floor((Aim.part.Position - camera.CFrame.Position).Magnitude + 0.5) or 0
+		text = string.format("%s - %s, %d studs", Aim.target.name, Aim.part.Name, distance)
+	else
+		text = "No target in view"
+	end
+	if text ~= Ui.lastTargetText then
+		Ui.lastTargetText = text
+		local ok = pcall(function()
+			label:Set({ Title = "Target", Content = text })
+		end)
+		if not ok then
+			Ui.targetLabel = nil
+		end
+	end
+end
+
+-- Input
+
+local function onInputBegan(input, processed)
+	if input.KeyCode == Settings.aimKey then
+		if UserInputService:GetFocusedTextBox() then
+			return
+		end
+		Aim.held = true
+		if Settings.aimMode == "Toggle" then
+			Aim.latched = not Aim.latched
+		end
+		silentNote(string.format("aim key down mode=%s latched=%s", tostring(Settings.aimMode), tostring(Aim.latched)))
+		return
+	end
+	if processed then
+		return
+	end
+	if input.KeyCode == Settings.bind and Settings.bind ~= rayfieldBind then
+		local rayfield = Ui.rayfield
+		if rayfield then
+			pcall(function()
+				rayfield:SetVisibility(not rayfield:IsVisible())
+			end)
+		end
+	end
+end
+
+local function onInputEnded(input)
+	if input.KeyCode == Settings.aimKey then
+		Aim.held = false
+	end
+end
+
+-- Start and stop
+
+unload = function()
+	pcall(saveSettings)
+	pcall(releaseFullAuto, true)
+	pcall(releaseAutoDig)
+	untrackAll()
+	pcall(function()
+		RunService:UnbindFromRenderStep("TunnelWarRender")
+		RunService:UnbindFromRenderStep(VIEWMODEL_STEP_NAME)
+	end)
+	removeHook()
+	pcall(restoreShotPattern)
+	pcall(Aim.clear)
+	pcall(Render.reset)
+	pcall(clearDrawings)
+	if Ui.promoConnection then
+		pcall(function()
+			Ui.promoConnection:Disconnect()
+		end)
+		Ui.promoConnection = nil
+	end
+	if Ui.promo then
+		pcall(function()
+			Ui.promo:Destroy()
+		end)
+		Ui.promo = nil
+	end
+	if Ui.rayfield then
+		pcall(function()
+			Ui.rayfield:Destroy()
+		end)
+		Ui.rayfield = nil
+	end
+	Ui.window = nil
+	Ui.targetLabel = nil
+	Ui.lastTargetText = nil
+	Render.ownGui = nil
+	if env.TunnelWar and env.TunnelWar.unload == unload then
+		env.TunnelWar = nil
+	end
+end
+
+local function boot()
+	loadSettings()
+	buildUi()
+	local rayfield = Ui.rayfield
+	if rayfield then
+		pcall(function()
+			rayfield:SetVisibility(false)
+		end)
+		showPromo(function()
+			local current = Ui.rayfield
+			if current then
+				pcall(function()
+					current:SetVisibility(true)
+				end)
+			end
+		end)
+	end
+	installHook()
+	patchShotPattern()
+	track(UserInputService.InputBegan:Connect(onInputBegan))
+	track(UserInputService.InputEnded:Connect(onInputEnded))
+	track(RunService.Heartbeat:Connect(function(dt)
+		syncUiSettings()
+		tickFeatures(dt)
+	end))
+	RunService:BindToRenderStep("TunnelWarRender", Enum.RenderPriority.Camera.Value + 20, function(dt)
+		syncUiSettings()
+		Render.step(dt)
+		tickDrawings()
+		if now() >= Ui.nextStatus then
+			Ui.nextStatus = now() + 0.25
+			refreshStatus()
+		end
+	end)
+	RunService:BindToRenderStep(VIEWMODEL_STEP_NAME, VIEWMODEL_STEP_PRIORITY, function()
+		fixFirstPersonViewModel(Workspace.CurrentCamera)
+	end)
+	env.TunnelWar = { unload = unload, version = "1.0" }
+	toast("Loaded. " .. Settings.bind.Name .. " opens the panel.")
+end
+
+boot()
