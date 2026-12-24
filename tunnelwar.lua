@@ -309,6 +309,9 @@ local function partFromCharacter(character, partName)
 	return character:FindFirstChild("HumanoidRootPart") or character:FindFirstChildWhichIsA("BasePart")
 end
 
+local BUILD_TOOL_WORDS = { "hammer", "build", "construct", "plank", "trowel" }
+local GUN_TOOL_ATTRIBUTES = { "TunnelWeapon", "ShotInterval", "SpreadSeed", "SpreadAngle", "Ammo", "Capacity" }
+
 local function toolKind(tool)
 	if not tool then
 		return "none"
@@ -323,7 +326,17 @@ local function toolKind(tool)
 	if string.find(name, "dig") or string.find(name, "shovel") or string.find(name, "pick") or string.find(name, "drill") or string.find(name, "bore") then
 		return "dig"
 	end
-	return "gun"
+	for _, word in ipairs(BUILD_TOOL_WORDS) do
+		if string.find(name, word) then
+			return "build"
+		end
+	end
+	for _, attribute in ipairs(GUN_TOOL_ATTRIBUTES) do
+		if tool:GetAttribute(attribute) ~= nil then
+			return "gun"
+		end
+	end
+	return "other"
 end
 
 local function equippedTool()
@@ -1450,21 +1463,6 @@ end
 
 -- Camera (bore, aimbot, scope)
 
-local VIEWMODEL_TORSO_NAME = "ViewModelTorso"
-local VIEWMODEL_OFFSET_ATTRIBUTE = "ViewModelOffset"
-local VIEWMODEL_BASE_HEIGHT = -0.5
-local VIEWMODEL_NEAR_DISTANCE = 1
-local VIEWMODEL_STEP_NAME = "TunnelWarViewModelFix"
-local VIEWMODEL_STEP_PRIORITY = 3001
-local VIEWMODEL_ARM_PARTS = {
-	"LeftUpperArm",
-	"LeftLowerArm",
-	"LeftHand",
-	"RightUpperArm",
-	"RightLowerArm",
-	"RightHand",
-}
-
 local Render = {
 	baseFov = nil,
 	scoped = false,
@@ -1474,9 +1472,6 @@ local Render = {
 	autoRotate = nil,
 	nextScopeScan = 0,
 	scopeHidden = {},
-	viewModelTarget = nil,
-	viewModelModel = nil,
-	viewModelCharacter = nil,
 }
 
 local function flatLook(look)
@@ -1496,97 +1491,6 @@ local function alignRootToCamera(camera, root)
 		return
 	end
 	root.CFrame = CFrame.lookAlong(root.Position, flat)
-end
-
-local function viewModelForCamera(camera)
-	for _, child in ipairs(camera:GetChildren()) do
-		if child:FindFirstChild(VIEWMODEL_TORSO_NAME) then
-			return child
-		end
-	end
-	return nil
-end
-
-local function viewModelTarget(camera, tool)
-	local offset = Vector3.new(0, 0, 0)
-	if tool then
-		local value = tool:GetAttribute(VIEWMODEL_OFFSET_ATTRIBUTE)
-		if typeof(value) == "Vector3" then
-			offset = value
-		end
-	end
-	return camera.CFrame * CFrame.new(offset.X, offset.Y + VIEWMODEL_BASE_HEIGHT, offset.Z)
-end
-
-local function clearViewModelTarget()
-	Render.viewModelTarget = nil
-	Render.viewModelModel = nil
-	Render.viewModelCharacter = nil
-end
-
-local function followViewModelParts(character, tool, delta)
-	if not character then
-		return
-	end
-	local seen = {}
-	for _, name in ipairs(VIEWMODEL_ARM_PARTS) do
-		local part = character:FindFirstChild(name, true)
-		if part and part:IsA("BasePart") and not seen[part] then
-			seen[part] = true
-			part.CFrame = delta * part.CFrame
-		end
-	end
-	if tool then
-		for _, item in ipairs(tool:GetDescendants()) do
-			if item:IsA("BasePart") and not seen[item] then
-				seen[item] = true
-				item.CFrame = delta * item.CFrame
-			end
-		end
-	end
-end
-
-local function fixFirstPersonViewModel(camera)
-	if not camera then
-		return
-	end
-	local focus = camera.Focus
-	if not focus then
-		return
-	end
-	local position = camera.CFrame.Position
-	local focusPosition = focus.Position
-	local dx = position.X - focusPosition.X
-	local dy = position.Y - focusPosition.Y
-	local dz = position.Z - focusPosition.Z
-	if dx * dx + dy * dy + dz * dz >= VIEWMODEL_NEAR_DISTANCE * VIEWMODEL_NEAR_DISTANCE then
-		clearViewModelTarget()
-		return
-	end
-	local model = viewModelForCamera(camera)
-	if not model then
-		clearViewModelTarget()
-		return
-	end
-	local character = player.Character
-	local tool = equippedTool()
-	local target = viewModelTarget(camera, tool)
-	pcall(function()
-		model:PivotTo(target)
-	end)
-	if Render.viewModelTarget
-		and Render.viewModelModel == model
-		and Render.viewModelCharacter == character then
-		local ok, delta = pcall(function()
-			return target * Render.viewModelTarget:Inverse()
-		end)
-		if ok and delta then
-			pcall(followViewModelParts, character, tool, delta)
-		end
-	end
-	Render.viewModelTarget = target
-	Render.viewModelModel = model
-	Render.viewModelCharacter = character
 end
 
 local function boreDirection(camera)
@@ -1759,7 +1663,6 @@ function Render.reset()
 	end
 	Render.scoped = false
 	Render.baseFov = nil
-	clearViewModelTarget()
 end
 
 -- FOV circle
@@ -2811,7 +2714,6 @@ unload = function()
 	untrackAll()
 	pcall(function()
 		RunService:UnbindFromRenderStep("TunnelWarRender")
-		RunService:UnbindFromRenderStep(VIEWMODEL_STEP_NAME)
 	end)
 	removeHook()
 	pcall(restoreShotPattern)
@@ -2878,9 +2780,6 @@ local function boot()
 			Ui.nextStatus = now() + 0.25
 			refreshStatus()
 		end
-	end)
-	RunService:BindToRenderStep(VIEWMODEL_STEP_NAME, VIEWMODEL_STEP_PRIORITY, function()
-		fixFirstPersonViewModel(Workspace.CurrentCamera)
 	end)
 	env.TunnelWar = { unload = unload, version = "1.0" }
 	toast("Loaded. " .. Settings.bind.Name .. " opens the panel.")
