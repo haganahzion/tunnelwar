@@ -116,18 +116,18 @@ local DEFAULTS = {
 	grenadeAim = false,
 	-- Tunnels
 	autoDig = false,
-	quickDig = false,
-	instaBuild = false,
 	bore = false,
 	boreDirection = "Down",
 	-- Player
 	fly = false,
 	flySpeed = 60,
-	invisible = false,
 	speedGlitch = false,
-	walkSpeed = 50,
+	walkSpeed = 20,
 	fullbright = false,
 }
+
+local WALK_SPEED_MIN = 16
+local WALK_SPEED_MAX = 20
 
 local ENUM_KEYS = {
 	aimKey = Enum.KeyCode.LeftAlt,
@@ -1499,7 +1499,6 @@ local timers = {
 	reload = 0,
 	aura = 0,
 	dig = 0,
-	quickDig = 0,
 }
 
 local fullAutoHold = { tool = nil }
@@ -1608,165 +1607,15 @@ local function releaseAutoDig()
 	end
 end
 
--- Quick dig, insta build and player features
+-- Player features
 
 local tickPlayerFeatures, resetPlayerFeatures, crawlViewModelStep
 
 do
-local QUICK_DIG_INTERVAL = 0.05
-local QUICK_DIG_RANGE = 60
-local BUILD_RETRY_INTERVAL = 0.12
-local BUILD_REPLY_TIMEOUT = 1.5
 local FLY_TORQUE = 1000000
 local FLY_FORCE = 1000000
 local FLY_RESPONSIVENESS = 50
 local CRAWL_VIEW_ALIGN_LIMIT = 0.94
-
-local quickDigParams = nil
-
-local function quickDigPoint(camera, character)
-	if not quickDigParams and typeof(RaycastParams) == "table" and typeof(RaycastParams.new) == "function" then
-		local ok, params = pcall(RaycastParams.new)
-		if ok and params then
-			quickDigParams = params
-			pcall(function() quickDigParams.FilterType = Enum.RaycastFilterType.Exclude end)
-			pcall(function() quickDigParams.IgnoreWater = true end)
-		end
-	end
-	local origin = camera.CFrame.Position
-	local direction = camera.CFrame.LookVector
-	local point = origin + direction * QUICK_DIG_RANGE
-	if quickDigParams and typeof(Workspace.Raycast) == "function" then
-		pcall(function() quickDigParams.FilterDescendantsInstances = { character, camera } end)
-		local ok, hit = pcall(function() return Workspace:Raycast(origin, direction * QUICK_DIG_RANGE, quickDigParams) end)
-		if ok and hit and hit.Position then
-			point = hit.Position
-		end
-	end
-	return point
-end
-
-local function tickQuickDig(tool, kind, stamp)
-	if not (Settings.quickDig and tool and kind == "dig") or stamp < timers.quickDig then
-		return
-	end
-	local remote = tool:FindFirstChild("DigRequest")
-	local character = player.Character
-	if not remote and character then
-		remote = character:FindFirstChild("DigRequest")
-	end
-	if not remote then
-		remote = findRemote("DigRequest")
-	end
-	local camera = Workspace.CurrentCamera
-	if not (remote and camera and character) then
-		return
-	end
-	local ok, point = pcall(quickDigPoint, camera, character)
-	if not ok or not point then
-		return
-	end
-	timers.quickDig = stamp + QUICK_DIG_INTERVAL
-	pcall(function() remote:FireServer(point, nil) end)
-end
-
-local Build = {
-	remote = nil,
-	connection = nil,
-	locked = {},
-	ownId = nil,
-	ownLocked = false,
-	sentAt = 0,
-	nextAt = 0,
-	nextId = 1000000 + math.random(0, 999999),
-}
-
-local function onBuildEvent(method, id)
-	if id == nil then
-		return
-	end
-	if method == "Locked" then
-		Build.locked[id] = true
-		if id == Build.ownId then
-			Build.ownLocked = true
-		end
-	elseif method == "Done" or method == "Cancel" then
-		Build.locked[id] = nil
-		if id == Build.ownId then
-			Build.ownId = nil
-			Build.ownLocked = false
-			Build.nextAt = method == "Cancel" and now() + BUILD_RETRY_INTERVAL or 0
-		end
-	end
-end
-
-local function ensureBuildHook()
-	local remote = findRemote("BuildAction")
-	if not remote or Build.remote == remote then
-		return remote
-	end
-	if Build.connection then
-		pcall(function() Build.connection:Disconnect() end)
-		Build.connection = nil
-	end
-	Build.remote = remote
-	table.clear(Build.locked)
-	Build.ownId = nil
-	Build.ownLocked = false
-	Build.nextAt = 0
-	local ok, conn = pcall(function() return remote.OnClientEvent:Connect(onBuildEvent) end)
-	if ok and conn then
-		Build.connection = track(conn)
-	end
-	return remote
-end
-
-local function selectedBuildType()
-	local gui = player:FindFirstChild("PlayerGui")
-	local buildGui = gui and gui:FindFirstChild("Build")
-	local frame = buildGui and buildGui:FindFirstChild("Frame")
-	local selection = frame and frame:FindFirstChild("Selection")
-	local label = selection and selection:FindFirstChild("TextLabel")
-	local text = label and label.Text
-	if type(text) == "string" and #text > 0 then
-		return text
-	end
-	return nil
-end
-
-local function tickInstaBuild(tool, kind, stamp)
-	local remote = ensureBuildHook()
-	if not (Settings.instaBuild and tool and kind == "build" and remote) then
-		return
-	end
-	if Build.ownId ~= nil then
-		if Build.ownLocked or stamp - Build.sentAt < BUILD_REPLY_TIMEOUT then
-			return
-		end
-		Build.ownId = nil
-		Build.nextAt = stamp + BUILD_RETRY_INTERVAL
-	end
-	if next(Build.locked) ~= nil or stamp < Build.nextAt then
-		return
-	end
-	local camera = Workspace.CurrentCamera
-	local buildType = selectedBuildType()
-	if not camera or not buildType then
-		return
-	end
-	Build.nextId = Build.nextId + 1
-	local id = Build.nextId
-	Build.ownId = id
-	Build.ownLocked = false
-	Build.sentAt = stamp
-	local ok = pcall(function()
-		remote:FireServer("Begin", id, buildType, camera.CFrame.LookVector, camera.CFrame.Position)
-	end)
-	if not ok then
-		Build.ownId = nil
-		Build.nextAt = stamp + BUILD_RETRY_INTERVAL
-	end
-end
 
 local Fly = {
 	active = false,
@@ -1913,80 +1762,6 @@ local function tickFly()
 	Fly.velocity.VectorVelocity = direction * (Settings.flySpeed / math.max(1, direction.Magnitude))
 end
 
-local Invis = { character = nil, hidden = {}, humanoid = nil, displayDistance = nil, healthDisplay = nil }
-
-local function invisRestoreNames()
-	local humanoid = Invis.humanoid
-	if humanoid and humanoid.Parent then
-		if Invis.displayDistance ~= nil then
-			pcall(function() humanoid.DisplayDistanceType = Invis.displayDistance end)
-		end
-		if Invis.healthDisplay ~= nil then
-			pcall(function() humanoid.HealthDisplayType = Invis.healthDisplay end)
-		end
-	end
-	Invis.humanoid = nil
-	Invis.displayDistance = nil
-	Invis.healthDisplay = nil
-end
-
-function Invis.restore()
-	for part, original in pairs(Invis.hidden) do
-		pcall(function() part.Transparency = original end)
-	end
-	table.clear(Invis.hidden)
-	invisRestoreNames()
-	Invis.character = nil
-end
-
-function Invis.apply(character)
-	if Invis.character ~= character then
-		if Invis.character then
-			Invis.restore()
-		end
-		Invis.character = character
-	end
-	for _, item in ipairs(character:GetDescendants()) do
-		local ok, original = pcall(function() return item.Transparency end)
-		if ok and type(original) == "number" then
-			if Invis.hidden[item] == nil then
-				Invis.hidden[item] = original
-			end
-			if original ~= 1 then
-				pcall(function() item.Transparency = 1 end)
-			end
-		end
-	end
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		if Invis.humanoid and Invis.humanoid ~= humanoid then
-			invisRestoreNames()
-		end
-		if Invis.humanoid ~= humanoid then
-			Invis.humanoid = humanoid
-			local okDistance, distance = pcall(function() return humanoid.DisplayDistanceType end)
-			Invis.displayDistance = okDistance and distance or nil
-			local okHealth, health = pcall(function() return humanoid.HealthDisplayType end)
-			Invis.healthDisplay = okHealth and health or nil
-		end
-		pcall(function() humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end)
-		pcall(function() humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff end)
-	end
-end
-
-local function tickInvis()
-	if not Settings.invisible then
-		if Invis.character then
-			Invis.restore()
-		end
-		return
-	end
-	local character = player.Character
-	if character then
-		Invis.apply(character)
-	end
-end
-
 local Speed = { humanoid = nil, serverWalkSpeed = nil, walkSpeed = nil, hadServerWalkSpeed = false }
 
 function Speed.restore()
@@ -2032,7 +1807,7 @@ local function tickSpeed()
 		Speed.serverWalkSpeed = original
 		Speed.walkSpeed = humanoid.WalkSpeed
 	end
-	local target = Settings.walkSpeed
+	local target = clamp(Settings.walkSpeed, WALK_SPEED_MIN, WALK_SPEED_MAX)
 	-- MovementClient snaps WalkSpeed back to the ServerWalkSpeed attribute every frame.
 	if humanoid:GetAttribute("ServerWalkSpeed") ~= target then
 		pcall(function() humanoid:SetAttribute("ServerWalkSpeed", target) end)
@@ -2154,16 +1929,12 @@ end
 
 resetPlayerFeatures = function()
 	Fly.stop()
-	Invis.restore()
 	Speed.restore()
 	Fullbright.restore()
 end
 
 tickPlayerFeatures = function(tool, kind, stamp)
-	tickQuickDig(tool, kind, stamp)
-	tickInstaBuild(tool, kind, stamp)
 	tickFly()
-	tickInvis()
 	tickSpeed()
 	tickFullbright()
 end
@@ -3399,13 +3170,11 @@ local function buildUi()
 	})
 
 	local tunnelsTab = window:CreateTab("Tunnels", 0)
-	tunnelsTab:CreateSection("Digging and building")
+	tunnelsTab:CreateSection("Digging")
 	addToggle(tunnelsTab, "Auto dig", "autoDig")
-	addToggle(tunnelsTab, "Quick dig", "quickDig")
-	addToggle(tunnelsTab, "Insta build", "instaBuild")
 	tunnelsTab:CreateParagraph({
-		Title = "Detectable: digging and building",
-		Content = "Auto dig repeats the shovel's own dig loop every 2 s while equipped, so low risk. Quick dig sends the shovel's DigRequest directly 20 times a second (the normal loop is 10), so a dig-rate check could notice. Insta build sends the hammer's BuildAction the moment the last piece finishes, without clicking; the server still decides how long each piece takes.",
+		Title = "Detectable: auto dig",
+		Content = "Auto dig repeats the shovel's own dig loop every 2 s while equipped, so low risk.",
 	})
 	tunnelsTab:CreateSection("Tunnel bore")
 	addToggle(tunnelsTab, "Tunnel bore", "bore")
@@ -3423,18 +3192,12 @@ local function buildUi()
 		Title = "Detectable: fly",
 		Content = "Low risk. Uses a physics mover like the game's own flight: WASD to move, Space to rise, Left Ctrl to sink. The speed guard is switched off for you, so keep the speed normal (under about 100) to avoid looking suspicious.",
 	})
-	playerTab:CreateSection("Invisibility")
-	addToggle(playerTab, "Invisible", "invisible")
-	playerTab:CreateParagraph({
-		Title = "Detectable: invisible",
-		Content = "Low risk. Makes your body, clothes and tool see-through and hides your name tag. Nothing is sent to the server. If other players still see you, the hide is only on your screen.",
-	})
 	playerTab:CreateSection("Walk speed")
 	addToggle(playerTab, "Speed glitch", "speedGlitch")
-	addSlider(playerTab, "Walk speed", "walkSpeed", 16, 150, 1, " studs/s")
+	addSlider(playerTab, "Walk speed", "walkSpeed", WALK_SPEED_MIN, WALK_SPEED_MAX, 1, " studs/s")
 	playerTab:CreateParagraph({
 		Title = "Detectable: speed glitch",
-		Content = "Medium risk. The game resets your speed to 16 from its saved value, so this changes that saved value as well. You walk at the slider speed without being snapped back; a server-side speed check or a watching player can still tell.",
+		Content = "Medium risk. The game resets your speed to 16 from its saved value, so this changes that saved value as well. Capped at 20 studs/s so the game does not teleport you back; a server-side speed check or a watching player can still tell.",
 	})
 	playerTab:CreateSection("Lighting")
 	addToggle(playerTab, "Fullbright", "fullbright")
@@ -3599,6 +3362,7 @@ end
 
 local function boot()
 	loadSettings()
+	Settings.walkSpeed = clamp(Settings.walkSpeed, WALK_SPEED_MIN, WALK_SPEED_MAX)
 	buildUi()
 	local rayfield = Ui.rayfield
 	if rayfield then
