@@ -76,6 +76,7 @@ local DEFAULTS = {
 	silentAim = false,
 	silentPart = "Random",
 	silentFov = 70,
+	smartTarget = true,
 	hitChance = 100,
 	wallCheck = true,
 	skipShield = true,
@@ -115,8 +116,17 @@ local DEFAULTS = {
 	grenadeAim = false,
 	-- Tunnels
 	autoDig = false,
+	quickDig = false,
+	instaBuild = false,
 	bore = false,
 	boreDirection = "Down",
+	-- Player
+	fly = false,
+	flySpeed = 60,
+	invisible = false,
+	speedGlitch = false,
+	walkSpeed = 50,
+	fullbright = false,
 }
 
 local ENUM_KEYS = {
@@ -562,6 +572,187 @@ local function isVisible(target, part, fromPosition)
 	return true
 end
 
+-- Smart targeting
+
+local Smart = {
+	attackers = setmetatable({}, { __mode = "k" }),
+	remote = nil,
+	nextBind = 0,
+	healthHum = nil,
+	healthValue = nil,
+}
+
+local SMART_THREAT_TIME = 2.5
+local SMART_SHOT_THREAT_RANGE = 600
+local SMART_SHOT_NEAR = 9
+local SMART_SHOT_NEAR_MISS = 6
+local SMART_FACING_RANGE = 70
+local SMART_FACING_DOT = 0.82
+local SMART_DAMAGE_RANGE = 120
+local SMART_CYCLE_BAND = 0.35
+local SMART_CYCLE_MIN_BAND = 12
+
+local function smartRootPosition(root)
+	if not root then
+		return nil
+	end
+	if root.Position then
+		return root.Position
+	end
+	local cframe = root.CFrame
+	return cframe and cframe.Position or nil
+end
+
+local function smartBodyPosition()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local position = smartRootPosition(root)
+	if position then
+		return position + Vector3.new(0, 1, 0)
+	end
+	local cam = Workspace.CurrentCamera
+	return cam and cam.CFrame.Position or nil
+end
+
+local function smartMark(character)
+	if character and character ~= player.Character then
+		Smart.attackers[character] = now() + SMART_THREAT_TIME
+	end
+end
+
+local function smartIsThreat(character)
+	local expires = character and Smart.attackers[character]
+	return expires ~= nil and expires > now()
+end
+
+local function smartShooter(tool)
+	local node = tool
+	for _ = 1, 8 do
+		node = node and node.Parent
+		if not node then
+			return nil
+		end
+		if node:FindFirstChildOfClass("Humanoid") then
+			return node
+		end
+	end
+	return nil
+end
+
+local function smartSegmentDistance(a, b, p)
+	local abx, aby, abz = b.X - a.X, b.Y - a.Y, b.Z - a.Z
+	local apx, apy, apz = p.X - a.X, p.Y - a.Y, p.Z - a.Z
+	local length = abx * abx + aby * aby + abz * abz
+	local t = 0
+	if length > 0.0001 then
+		t = math.clamp((apx * abx + apy * aby + apz * abz) / length, 0, 1)
+	end
+	local dx = apx - abx * t
+	local dy = apy - aby * t
+	local dz = apz - abz * t
+	return math.sqrt(dx * dx + dy * dy + dz * dz)
+end
+
+local function smartShotAtUs(info, tool, traces, us)
+	local handle = tool:FindFirstChild("Handle")
+	local muzzle = handle and handle:FindFirstChild("Muzzle") or handle or info.root
+	local from = muzzle.Position
+	local distance = (from - us).Magnitude
+	if distance > SMART_SHOT_THREAT_RANGE then
+		return false
+	end
+	if type(traces) == "table" then
+		for _, point in ipairs(traces) do
+			if typeof(point) == "Vector3" then
+				if (point - us).Magnitude <= SMART_SHOT_NEAR or smartSegmentDistance(from, point, us) <= SMART_SHOT_NEAR_MISS then
+					return true
+				end
+			end
+		end
+		return false
+	end
+	if distance > SMART_FACING_RANGE then
+		return false
+	end
+	local dx, dy, dz = us.X - from.X, us.Y - from.Y, us.Z - from.Z
+	local length = math.sqrt(dx * dx + dy * dy + dz * dz)
+	if length <= 0.001 then
+		return false
+	end
+	local look = info.root.CFrame.LookVector
+	return (look.X * dx + look.Y * dy + look.Z * dz) / length >= SMART_FACING_DOT
+end
+
+local function onWeaponShot(tool, method, traces)
+	if method ~= "ShotEffects" or not tool then
+		return
+	end
+	local shooter = smartShooter(tool)
+	if not shooter or shooter == player.Character then
+		return
+	end
+	local info = describeCharacter(shooter)
+	if not info or not info.enemy then
+		return
+	end
+	local us = smartBodyPosition()
+	if us and smartShotAtUs(info, tool, traces, us) then
+		smartMark(info.character)
+	end
+end
+
+local function smartNearestEnemy(us)
+	if not us then
+		return nil
+	end
+	local best, bestScore
+	for _, info in ipairs(Targets.list) do
+		if info.enemy and info.character.Parent and info.humanoid.Parent and info.humanoid.Health > 0 and info.root then
+			local rootPosition = smartRootPosition(info.root)
+			local distance = rootPosition and (rootPosition - us).Magnitude or math.huge
+			if distance <= SMART_DAMAGE_RANGE then
+				local part = partFromCharacter(info.character, "Head") or info.root
+				local ok, visible = pcall(isVisible, info, part, us)
+				local score = distance + (ok and visible and 0 or 60)
+				if not best or score < bestScore then
+					best, bestScore = info, score
+				end
+			end
+		end
+	end
+	return best
+end
+
+local function smartTick()
+	local stamp = now()
+	for character, expires in pairs(Smart.attackers) do
+		if expires <= stamp then
+			Smart.attackers[character] = nil
+		end
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		Smart.healthHum = nil
+		Smart.healthValue = nil
+		return
+	end
+	local health = tonumber(humanoid.Health) or 0
+	if Smart.healthHum ~= humanoid then
+		Smart.healthHum = humanoid
+		Smart.healthValue = health
+		return
+	end
+	local previous = Smart.healthValue
+	Smart.healthValue = health
+	if previous and health < previous - 0.05 then
+		local attacker = smartNearestEnemy(smartBodyPosition())
+		if attacker then
+			smartMark(attacker.character)
+		end
+	end
+end
+
 -- Aim
 
 local Aim = {
@@ -610,6 +801,8 @@ local function targetCandidates(mode)
 	local partName = mode == "silent" and Settings.silentPart or Settings.aimPart
 	local wall = mode == "silent" and Settings.wallCheck or Settings.aimbotWallCheck
 
+	local ownPos = smartBodyPosition()
+	local smart = mode == "silent" and Settings.smartTarget
 	local candidates = {}
 	local enemies, inRange, blocked = 0, 0, 0
 	for _, info in ipairs(Targets.list) do
@@ -633,12 +826,19 @@ local function targetCandidates(mode)
 							ok, visible = pcall(isVisible, info, part, camPos)
 						end
 						if ok and visible then
+							local playerDistance = (camPos - part.Position).Magnitude
+							local rootPosition = smartRootPosition(info.root)
+							if ownPos and rootPosition then
+								playerDistance = (ownPos - rootPosition).Magnitude
+							end
 							candidates[#candidates + 1] = {
 								info = info,
 								part = part,
 								screen = screen,
 								offset = offset,
 								distance = (camPos - part.Position).Magnitude,
+								playerDistance = playerDistance,
+								threat = mode == "silent" and smartIsThreat(info.character),
 							}
 						else
 							blocked = blocked + 1
@@ -662,6 +862,14 @@ local function targetCandidates(mode)
 		))
 	end
 	table.sort(candidates, function(a, b)
+		if smart then
+			if a.threat ~= b.threat then
+				return a.threat
+			end
+			if math.abs(a.playerDistance - b.playerDistance) > 0.05 then
+				return a.playerDistance < b.playerDistance
+			end
+		end
 		if math.abs(a.offset - b.offset) > 0.001 then
 			return a.offset < b.offset
 		end
@@ -682,20 +890,34 @@ local silentShotSeq = 0
 local silentLastShot = setmetatable({}, { __mode = "k" })
 
 local function silentTargetForShot(candidates)
+	local first = candidates[1]
+	if not first then
+		return nil
+	end
+	local limit = math.huge
+	if Settings.smartTarget then
+		limit = first.playerDistance + math.max(SMART_CYCLE_MIN_BAND, first.playerDistance * SMART_CYCLE_BAND)
+	end
 	local chosen, chosenLast, chosenOffset, chosenDistance
 	for _, candidate in ipairs(candidates) do
-		local last = silentLastShot[candidate.info.character] or 0
-		if not chosen
-			or last < chosenLast
-			or (last == chosenLast and (candidate.offset < chosenOffset
-				or (candidate.offset == chosenOffset and candidate.distance < chosenDistance))) then
-			chosen = candidate
-			chosenLast = last
-			chosenOffset = candidate.offset
-			chosenDistance = candidate.distance
+		local allowed = true
+		if Settings.smartTarget then
+			allowed = candidate.threat == first.threat and candidate.playerDistance <= limit
+		end
+		if allowed then
+			local last = silentLastShot[candidate.info.character] or 0
+			if not chosen
+				or last < chosenLast
+				or (last == chosenLast and (candidate.offset < chosenOffset
+					or (candidate.offset == chosenOffset and candidate.distance < chosenDistance))) then
+				chosen = candidate
+				chosenLast = last
+				chosenOffset = candidate.offset
+				chosenDistance = candidate.distance
+			end
 		end
 	end
-	return chosen
+	return chosen or first
 end
 
 local function recordSilentShot(candidate)
@@ -808,6 +1030,7 @@ function Aim.active()
 end
 
 function Aim.update()
+	smartTick()
 	if now() >= Targets.nextScan then
 		Targets.nextScan = now() + 0.25
 		refreshTargets()
@@ -1276,6 +1499,7 @@ local timers = {
 	reload = 0,
 	aura = 0,
 	dig = 0,
+	quickDig = 0,
 }
 
 local fullAutoHold = { tool = nil }
@@ -1339,6 +1563,30 @@ local function findRemote(name)
 	return found and remote or nil
 end
 
+local function bindSmartListener()
+	if Smart.remote or now() < Smart.nextBind then
+		return
+	end
+	Smart.nextBind = now() + 0.25
+	local remote = findRemote("WeaponAction")
+	if not remote then
+		return
+	end
+	local ok, signal = pcall(function()
+		return remote.OnClientEvent
+	end)
+	if not ok or not signal then
+		return
+	end
+	local connected, connection = pcall(function()
+		return signal:Connect(onWeaponShot)
+	end)
+	if connected and connection then
+		Smart.remote = remote
+		track(connection)
+	end
+end
+
 local function releaseFullAuto(force)
 	local held = fullAutoHold.tool
 	fullAutoHold.tool = nil
@@ -1360,6 +1608,567 @@ local function releaseAutoDig()
 	end
 end
 
+-- Quick dig, insta build and player features
+
+local tickPlayerFeatures, resetPlayerFeatures, crawlViewModelStep
+
+do
+local QUICK_DIG_INTERVAL = 0.05
+local QUICK_DIG_RANGE = 60
+local BUILD_RETRY_INTERVAL = 0.12
+local BUILD_REPLY_TIMEOUT = 1.5
+local FLY_TORQUE = 1000000
+local FLY_FORCE = 1000000
+local FLY_RESPONSIVENESS = 50
+local CRAWL_VIEW_ALIGN_LIMIT = 0.94
+
+local quickDigParams = nil
+
+local function quickDigPoint(camera, character)
+	if not quickDigParams and typeof(RaycastParams) == "table" and typeof(RaycastParams.new) == "function" then
+		local ok, params = pcall(RaycastParams.new)
+		if ok and params then
+			quickDigParams = params
+			pcall(function() quickDigParams.FilterType = Enum.RaycastFilterType.Exclude end)
+			pcall(function() quickDigParams.IgnoreWater = true end)
+		end
+	end
+	local origin = camera.CFrame.Position
+	local direction = camera.CFrame.LookVector
+	local point = origin + direction * QUICK_DIG_RANGE
+	if quickDigParams and typeof(Workspace.Raycast) == "function" then
+		pcall(function() quickDigParams.FilterDescendantsInstances = { character, camera } end)
+		local ok, hit = pcall(function() return Workspace:Raycast(origin, direction * QUICK_DIG_RANGE, quickDigParams) end)
+		if ok and hit and hit.Position then
+			point = hit.Position
+		end
+	end
+	return point
+end
+
+local function tickQuickDig(tool, kind, stamp)
+	if not (Settings.quickDig and tool and kind == "dig") or stamp < timers.quickDig then
+		return
+	end
+	local remote = tool:FindFirstChild("DigRequest")
+	local character = player.Character
+	if not remote and character then
+		remote = character:FindFirstChild("DigRequest")
+	end
+	if not remote then
+		remote = findRemote("DigRequest")
+	end
+	local camera = Workspace.CurrentCamera
+	if not (remote and camera and character) then
+		return
+	end
+	local ok, point = pcall(quickDigPoint, camera, character)
+	if not ok or not point then
+		return
+	end
+	timers.quickDig = stamp + QUICK_DIG_INTERVAL
+	pcall(function() remote:FireServer(point, nil) end)
+end
+
+local Build = {
+	remote = nil,
+	connection = nil,
+	locked = {},
+	ownId = nil,
+	ownLocked = false,
+	sentAt = 0,
+	nextAt = 0,
+	nextId = 1000000 + math.random(0, 999999),
+}
+
+local function onBuildEvent(method, id)
+	if id == nil then
+		return
+	end
+	if method == "Locked" then
+		Build.locked[id] = true
+		if id == Build.ownId then
+			Build.ownLocked = true
+		end
+	elseif method == "Done" or method == "Cancel" then
+		Build.locked[id] = nil
+		if id == Build.ownId then
+			Build.ownId = nil
+			Build.ownLocked = false
+			Build.nextAt = method == "Cancel" and now() + BUILD_RETRY_INTERVAL or 0
+		end
+	end
+end
+
+local function ensureBuildHook()
+	local remote = findRemote("BuildAction")
+	if not remote or Build.remote == remote then
+		return remote
+	end
+	if Build.connection then
+		pcall(function() Build.connection:Disconnect() end)
+		Build.connection = nil
+	end
+	Build.remote = remote
+	table.clear(Build.locked)
+	Build.ownId = nil
+	Build.ownLocked = false
+	Build.nextAt = 0
+	local ok, conn = pcall(function() return remote.OnClientEvent:Connect(onBuildEvent) end)
+	if ok and conn then
+		Build.connection = track(conn)
+	end
+	return remote
+end
+
+local function selectedBuildType()
+	local gui = player:FindFirstChild("PlayerGui")
+	local buildGui = gui and gui:FindFirstChild("Build")
+	local frame = buildGui and buildGui:FindFirstChild("Frame")
+	local selection = frame and frame:FindFirstChild("Selection")
+	local label = selection and selection:FindFirstChild("TextLabel")
+	local text = label and label.Text
+	if type(text) == "string" and #text > 0 then
+		return text
+	end
+	return nil
+end
+
+local function tickInstaBuild(tool, kind, stamp)
+	local remote = ensureBuildHook()
+	if not (Settings.instaBuild and tool and kind == "build" and remote) then
+		return
+	end
+	if Build.ownId ~= nil then
+		if Build.ownLocked or stamp - Build.sentAt < BUILD_REPLY_TIMEOUT then
+			return
+		end
+		Build.ownId = nil
+		Build.nextAt = stamp + BUILD_RETRY_INTERVAL
+	end
+	if next(Build.locked) ~= nil or stamp < Build.nextAt then
+		return
+	end
+	local camera = Workspace.CurrentCamera
+	local buildType = selectedBuildType()
+	if not camera or not buildType then
+		return
+	end
+	Build.nextId = Build.nextId + 1
+	local id = Build.nextId
+	Build.ownId = id
+	Build.ownLocked = false
+	Build.sentAt = stamp
+	local ok = pcall(function()
+		remote:FireServer("Begin", id, buildType, camera.CFrame.LookVector, camera.CFrame.Position)
+	end)
+	if not ok then
+		Build.ownId = nil
+		Build.nextAt = stamp + BUILD_RETRY_INTERVAL
+	end
+end
+
+local Fly = {
+	active = false,
+	character = nil,
+	humanoid = nil,
+	root = nil,
+	attachment = nil,
+	velocity = nil,
+	rotation = nil,
+	panelOwned = false,
+}
+
+function Fly.stop()
+	if Fly.velocity then
+		pcall(function() Fly.velocity:Destroy() end)
+		Fly.velocity = nil
+	end
+	if Fly.rotation then
+		pcall(function() Fly.rotation:Destroy() end)
+		Fly.rotation = nil
+	end
+	if Fly.attachment then
+		pcall(function() Fly.attachment:Destroy() end)
+		Fly.attachment = nil
+	end
+	local humanoid = Fly.humanoid
+	local character = Fly.character
+	local owned = Fly.panelOwned
+	Fly.active = false
+	Fly.character = nil
+	Fly.humanoid = nil
+	Fly.root = nil
+	Fly.panelOwned = false
+	if humanoid and humanoid.Parent then
+		pcall(function()
+			if humanoid:GetState() == Enum.HumanoidStateType.Physics and not humanoid.PlatformStand then
+				humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+			end
+		end)
+	end
+	if owned and character then
+		pcall(function() character:SetAttribute("PanelFlying", false) end)
+	end
+end
+
+function Fly.start(character, humanoid, root)
+	local attachment = Instance.new("Attachment")
+	attachment.Name = "TWFlyAttachment"
+	attachment.Parent = root
+
+	local rotation = Instance.new("AlignOrientation")
+	rotation.Name = "TWFlyRotation"
+	rotation.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	rotation.Attachment0 = attachment
+	local look = root.CFrame and root.CFrame.LookVector or Vector3.new(0, 0, -1)
+	rotation.CFrame = CFrame.lookAlong(Vector3.zero, look)
+	rotation.MaxTorque = FLY_TORQUE
+	rotation.Responsiveness = FLY_RESPONSIVENESS
+	rotation.Parent = root
+
+	local velocity = Instance.new("LinearVelocity")
+	velocity.Name = "TWFlyVelocity"
+	velocity.RelativeTo = Enum.ActuatorRelativeTo.World
+	velocity.Attachment0 = attachment
+	velocity.VectorVelocity = Vector3.zero
+	velocity.MaxForce = FLY_FORCE
+	velocity.Parent = root
+
+	Fly.active = true
+	Fly.character = character
+	Fly.humanoid = humanoid
+	Fly.root = root
+	Fly.attachment = attachment
+	Fly.velocity = velocity
+	Fly.rotation = rotation
+
+	Fly.panelOwned = character:GetAttribute("PanelFlying") ~= true
+	if Fly.panelOwned then
+		pcall(function() character:SetAttribute("PanelFlying", true) end)
+	end
+	pcall(function() humanoid:ChangeState(Enum.HumanoidStateType.Physics) end)
+end
+
+local function flyKeyDown(key)
+	if typeof(UserInputService.IsKeyDown) ~= "function" then
+		return false
+	end
+	local ok, down = pcall(function() return UserInputService:IsKeyDown(key) end)
+	return ok and down == true
+end
+
+local function tickFly()
+	if not Settings.fly then
+		if Fly.active then
+			Fly.stop()
+		end
+		return
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and (character:FindFirstChild("HumanoidRootPart") or (humanoid and humanoid.RootPart))
+	local valid = humanoid and root and humanoid.Health > 0 and root.Parent == character
+	if not valid then
+		if Fly.active then
+			Fly.stop()
+		end
+		return
+	end
+	if Fly.active and (Fly.humanoid ~= humanoid or Fly.root ~= root) then
+		Fly.stop()
+	end
+	if not Fly.active then
+		if root.Anchored or humanoid.SeatPart or character:GetAttribute("Ragdoll") == true then
+			return
+		end
+		Fly.start(character, humanoid, root)
+	end
+	local camera = Workspace.CurrentCamera
+	if not (Fly.active and camera and Fly.velocity and Fly.rotation) then
+		return
+	end
+	local look = camera.CFrame.LookVector
+	local move = humanoid.MoveDirection or Vector3.zero
+	local moveX, moveZ = 0, 0
+	local flat = Vector3.new(look.X, 0, look.Z)
+	if flat.Magnitude > 0.001 then
+		local unit = flat.Unit
+		local right = Vector3.new(-unit.Z, 0, unit.X)
+		local forwardDot = move.X * unit.X + move.Z * unit.Z
+		local rightDot = move.X * right.X + move.Z * right.Z
+		moveX = unit.X * forwardDot + right.X * rightDot
+		moveZ = unit.Z * forwardDot + right.Z * rightDot
+	end
+	local direction = Vector3.new(moveX, 0, moveZ)
+	if not UserInputService:GetFocusedTextBox() then
+		if flyKeyDown(Enum.KeyCode.Space) then
+			direction += Vector3.new(0, 1, 0)
+		end
+		if flyKeyDown(Enum.KeyCode.LeftControl) then
+			direction -= Vector3.new(0, 1, 0)
+		end
+	end
+	Fly.rotation.CFrame = CFrame.lookAlong(Vector3.zero, look)
+	Fly.velocity.VectorVelocity = direction * (Settings.flySpeed / math.max(1, direction.Magnitude))
+end
+
+local Invis = { character = nil, hidden = {}, humanoid = nil, displayDistance = nil, healthDisplay = nil }
+
+local function invisRestoreNames()
+	local humanoid = Invis.humanoid
+	if humanoid and humanoid.Parent then
+		if Invis.displayDistance ~= nil then
+			pcall(function() humanoid.DisplayDistanceType = Invis.displayDistance end)
+		end
+		if Invis.healthDisplay ~= nil then
+			pcall(function() humanoid.HealthDisplayType = Invis.healthDisplay end)
+		end
+	end
+	Invis.humanoid = nil
+	Invis.displayDistance = nil
+	Invis.healthDisplay = nil
+end
+
+function Invis.restore()
+	for part, original in pairs(Invis.hidden) do
+		pcall(function() part.Transparency = original end)
+	end
+	table.clear(Invis.hidden)
+	invisRestoreNames()
+	Invis.character = nil
+end
+
+function Invis.apply(character)
+	if Invis.character ~= character then
+		if Invis.character then
+			Invis.restore()
+		end
+		Invis.character = character
+	end
+	for _, item in ipairs(character:GetDescendants()) do
+		local ok, original = pcall(function() return item.Transparency end)
+		if ok and type(original) == "number" then
+			if Invis.hidden[item] == nil then
+				Invis.hidden[item] = original
+			end
+			if original ~= 1 then
+				pcall(function() item.Transparency = 1 end)
+			end
+		end
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		if Invis.humanoid and Invis.humanoid ~= humanoid then
+			invisRestoreNames()
+		end
+		if Invis.humanoid ~= humanoid then
+			Invis.humanoid = humanoid
+			local okDistance, distance = pcall(function() return humanoid.DisplayDistanceType end)
+			Invis.displayDistance = okDistance and distance or nil
+			local okHealth, health = pcall(function() return humanoid.HealthDisplayType end)
+			Invis.healthDisplay = okHealth and health or nil
+		end
+		pcall(function() humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end)
+		pcall(function() humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff end)
+	end
+end
+
+local function tickInvis()
+	if not Settings.invisible then
+		if Invis.character then
+			Invis.restore()
+		end
+		return
+	end
+	local character = player.Character
+	if character then
+		Invis.apply(character)
+	end
+end
+
+local Speed = { humanoid = nil, serverWalkSpeed = nil, walkSpeed = nil, hadServerWalkSpeed = false }
+
+function Speed.restore()
+	local humanoid = Speed.humanoid
+	if humanoid and humanoid.Parent then
+		if Speed.hadServerWalkSpeed then
+			pcall(function() humanoid:SetAttribute("ServerWalkSpeed", Speed.serverWalkSpeed) end)
+		else
+			pcall(function() humanoid:SetAttribute("ServerWalkSpeed", nil) end)
+		end
+		if Speed.walkSpeed ~= nil then
+			pcall(function() humanoid.WalkSpeed = Speed.walkSpeed end)
+		end
+	end
+	Speed.humanoid = nil
+	Speed.serverWalkSpeed = nil
+	Speed.walkSpeed = nil
+	Speed.hadServerWalkSpeed = false
+end
+
+local function tickSpeed()
+	if not Settings.speedGlitch then
+		if Speed.humanoid then
+			Speed.restore()
+		end
+		return
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		if Speed.humanoid then
+			Speed.restore()
+		end
+		return
+	end
+	if Speed.humanoid ~= humanoid then
+		if Speed.humanoid then
+			Speed.restore()
+		end
+		Speed.humanoid = humanoid
+		local original = humanoid:GetAttribute("ServerWalkSpeed")
+		Speed.hadServerWalkSpeed = type(original) == "number"
+		Speed.serverWalkSpeed = original
+		Speed.walkSpeed = humanoid.WalkSpeed
+	end
+	local target = Settings.walkSpeed
+	-- MovementClient snaps WalkSpeed back to the ServerWalkSpeed attribute every frame.
+	if humanoid:GetAttribute("ServerWalkSpeed") ~= target then
+		pcall(function() humanoid:SetAttribute("ServerWalkSpeed", target) end)
+	end
+	if type(humanoid.WalkSpeed) ~= "number" or math.abs(humanoid.WalkSpeed - target) > 0.01 then
+		pcall(function() humanoid.WalkSpeed = target end)
+	end
+end
+
+local Fullbright = { saved = nil, active = false }
+local FULLBRIGHT_VALUES = {
+	Ambient = Color3.fromRGB(255, 255, 255),
+	OutdoorAmbient = Color3.fromRGB(255, 255, 255),
+	Brightness = 2,
+	ClockTime = 12,
+	GlobalShadows = false,
+	FogEnd = 100000,
+}
+
+local function lightingService()
+	local ok, lighting = pcall(function() return game:GetService("Lighting") end)
+	return ok and lighting or nil
+end
+
+function Fullbright.restore()
+	if not Fullbright.active then
+		return
+	end
+	local lighting = lightingService()
+	if lighting and Fullbright.saved then
+		for key, value in pairs(Fullbright.saved) do
+			pcall(function() lighting[key] = value end)
+		end
+	end
+	Fullbright.saved = nil
+	Fullbright.active = false
+end
+
+local function tickFullbright()
+	if not Settings.fullbright then
+		if Fullbright.active then
+			Fullbright.restore()
+		end
+		return
+	end
+	local lighting = lightingService()
+	if not lighting then
+		return
+	end
+	if not Fullbright.active then
+		Fullbright.saved = {}
+		for key, _ in pairs(FULLBRIGHT_VALUES) do
+			local ok, value = pcall(function() return lighting[key] end)
+			if ok then
+				Fullbright.saved[key] = value
+			end
+		end
+		Fullbright.active = true
+	end
+	-- Reapply every frame because MobileAmbientLighting rewrites Ambient when the round mode changes.
+	for key, value in pairs(FULLBRIGHT_VALUES) do
+		pcall(function() lighting[key] = value end)
+	end
+end
+
+local function crawlViewModelModel(camera)
+	for _, child in ipairs(camera:GetChildren()) do
+		if child:IsA("Model") and child:FindFirstChild("ViewModelTorso") then
+			return child
+		end
+	end
+	return nil
+end
+
+-- The game rotates its first-person viewmodel by the yaw gap between UpperTorso and HumanoidRootPart.
+-- Crawling can leave that gap wrong after standing, so re-center the viewmodel until the body lines up again.
+crawlViewModelStep = function()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local torso = character and character:FindFirstChild("UpperTorso")
+	local camera = Workspace.CurrentCamera
+	if not (character and humanoid and root and torso and camera) then
+		return
+	end
+	if humanoid.Health <= 0 or humanoid:GetAttribute("Crawling") == true then
+		return
+	end
+	local tool = equippedTool()
+	if not tool or tool:GetAttribute("ViewModelDisabled") == true then
+		return
+	end
+	local okFocus, focus = pcall(function() return camera.Focus.Position end)
+	if okFocus and focus and typeof(focus) == "Vector3" and (camera.CFrame.Position - focus).Magnitude >= 1 then
+		return
+	end
+	local torsoLook = torso.CFrame and torso.CFrame.LookVector
+	local rootLook = root.CFrame and root.CFrame.LookVector
+	if not (torsoLook and rootLook) then
+		return
+	end
+	local alignment = torsoLook.X * rootLook.X + torsoLook.Y * rootLook.Y + torsoLook.Z * rootLook.Z
+	if alignment >= CRAWL_VIEW_ALIGN_LIMIT then
+		return
+	end
+	local model = crawlViewModelModel(camera)
+	if not model then
+		return
+	end
+	local offset = Vector3.zero
+	local attribute = tool:GetAttribute("ViewModelOffset")
+	if typeof(attribute) == "Vector3" then
+		offset = attribute
+	end
+	pcall(function()
+		model:PivotTo(camera.CFrame * CFrame.new(0, -0.5, 0) * CFrame.new(offset))
+	end)
+end
+
+resetPlayerFeatures = function()
+	Fly.stop()
+	Invis.restore()
+	Speed.restore()
+	Fullbright.restore()
+end
+
+tickPlayerFeatures = function(tool, kind, stamp)
+	tickQuickDig(tool, kind, stamp)
+	tickInstaBuild(tool, kind, stamp)
+	tickFly()
+	tickInvis()
+	tickSpeed()
+	tickFullbright()
+end
+end
+
 local function tickFeatures(dt)
 	local stamp = now()
 	if typeof(UserInputService.IsKeyDown) == "function" then
@@ -1370,6 +2179,7 @@ local function tickFeatures(dt)
 		end
 	end
 	Aim.update()
+	bindSmartListener()
 	silentFlush()
 
 	if Settings.triggerbot and Aim.target and Aim.screen and stamp >= timers.trigger then
@@ -1459,6 +2269,8 @@ local function tickFeatures(dt)
 	else
 		releaseAutoDig()
 	end
+
+	tickPlayerFeatures(tool, kind, stamp)
 end
 
 -- Camera (bore, aimbot, scope)
@@ -2482,6 +3294,7 @@ local function buildUi()
 	addToggle(aimTab, "Silent aim", "silentAim")
 	addDropdown(aimTab, "Aim part", "silentPart", AIM_PARTS)
 	addSlider(aimTab, "FOV", "silentFov", 5, 180, 1, "deg")
+	addToggle(aimTab, "Smart targeting", "smartTarget")
 	addSlider(aimTab, "Hit chance", "hitChance", 0, 100, 1, "%")
 	addToggle(aimTab, "Wall check", "wallCheck")
 	addToggle(aimTab, "Skip spawn shield", "skipShield")
@@ -2499,7 +3312,7 @@ local function buildUi()
 	})
 	aimTab:CreateParagraph({
 		Title = "Detectable: silent aim",
-		Content = "Low risk. Works as soon as the toggle is on, no aim key needed. The server sees a normal shot aimed at your target; a strict aim-angle check or a watching player can tell. Keep Hit chance under 100% to look human.",
+		Content = "Low risk. Works as soon as the toggle is on, no aim key needed. The server sees a normal shot aimed at your target; a strict aim-angle check or a watching player can tell. Keep Hit chance under 100% to look human. Smart targeting picks the closest enemy in view and puts enemies shooting at you first.",
 	})
 
 	aimTab:CreateSection("Aimbot")
@@ -2586,13 +3399,48 @@ local function buildUi()
 	})
 
 	local tunnelsTab = window:CreateTab("Tunnels", 0)
-	tunnelsTab:CreateSection("Tunnels")
+	tunnelsTab:CreateSection("Digging and building")
 	addToggle(tunnelsTab, "Auto dig", "autoDig")
+	addToggle(tunnelsTab, "Quick dig", "quickDig")
+	addToggle(tunnelsTab, "Insta build", "instaBuild")
+	tunnelsTab:CreateParagraph({
+		Title = "Detectable: digging and building",
+		Content = "Auto dig repeats the shovel's own dig loop every 2 s while equipped, so low risk. Quick dig sends the shovel's DigRequest directly 20 times a second (the normal loop is 10), so a dig-rate check could notice. Insta build sends the hammer's BuildAction the moment the last piece finishes, without clicking; the server still decides how long each piece takes.",
+	})
+	tunnelsTab:CreateSection("Tunnel bore")
 	addToggle(tunnelsTab, "Tunnel bore", "bore")
 	addDropdown(tunnelsTab, "Bore direction", "boreDirection", BORE_DIRECTIONS)
 	tunnelsTab:CreateParagraph({
-		Title = "Detectable: tunnels",
-		Content = "Auto dig repeats the shovel's own dig loop every 2 s while equipped, so low risk. Tunnel bore moves at 26 studs/s and turns your camera, so a speed check can notice.",
+		Title = "Detectable: tunnel bore",
+		Content = "Tunnel bore moves at 26 studs/s and turns your camera, so a speed check can notice.",
+	})
+
+	local playerTab = window:CreateTab("Player", 0)
+	playerTab:CreateSection("Flight")
+	addToggle(playerTab, "Fly", "fly")
+	addSlider(playerTab, "Fly speed", "flySpeed", 10, 150, 5, " studs/s")
+	playerTab:CreateParagraph({
+		Title = "Detectable: fly",
+		Content = "Low risk. Uses a physics mover like the game's own flight: WASD to move, Space to rise, Left Ctrl to sink. The speed guard is switched off for you, so keep the speed normal (under about 100) to avoid looking suspicious.",
+	})
+	playerTab:CreateSection("Invisibility")
+	addToggle(playerTab, "Invisible", "invisible")
+	playerTab:CreateParagraph({
+		Title = "Detectable: invisible",
+		Content = "Low risk. Makes your body, clothes and tool see-through and hides your name tag. Nothing is sent to the server. If other players still see you, the hide is only on your screen.",
+	})
+	playerTab:CreateSection("Walk speed")
+	addToggle(playerTab, "Speed glitch", "speedGlitch")
+	addSlider(playerTab, "Walk speed", "walkSpeed", 16, 150, 1, " studs/s")
+	playerTab:CreateParagraph({
+		Title = "Detectable: speed glitch",
+		Content = "Medium risk. The game resets your speed to 16 from its saved value, so this changes that saved value as well. You walk at the slider speed without being snapped back; a server-side speed check or a watching player can still tell.",
+	})
+	playerTab:CreateSection("Lighting")
+	addToggle(playerTab, "Fullbright", "fullbright")
+	playerTab:CreateParagraph({
+		Title = "Detectable: fullbright",
+		Content = "No risk. Changes only your own Lighting settings (bright white ambient light, noon, no shadows or fog). The server cannot see it.",
 	})
 
 	local optionsTab = window:CreateTab("Options", 0)
@@ -2711,9 +3559,11 @@ unload = function()
 	pcall(saveSettings)
 	pcall(releaseFullAuto, true)
 	pcall(releaseAutoDig)
+	pcall(resetPlayerFeatures)
 	untrackAll()
 	pcall(function()
 		RunService:UnbindFromRenderStep("TunnelWarRender")
+		RunService:UnbindFromRenderStep("TunnelWarCrawlViewModelFix")
 	end)
 	removeHook()
 	pcall(restoreShotPattern)
@@ -2779,6 +3629,11 @@ local function boot()
 		if now() >= Ui.nextStatus then
 			Ui.nextStatus = now() + 0.25
 			refreshStatus()
+		end
+	end)
+	RunService:BindToRenderStep("TunnelWarCrawlViewModelFix", 3001, function()
+		if crawlViewModelStep then
+			crawlViewModelStep()
 		end
 	end)
 	env.TunnelWar = { unload = unload, version = "1.0" }
